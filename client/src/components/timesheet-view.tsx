@@ -209,6 +209,28 @@ export function TimesheetView({ company }: TimesheetViewProps) {
     end: endOfMonth(currentMonth),
   });
 
+  // Parse company workdays (default to Mon-Fri if not set)
+  const companyWorkdays: number[] = (() => {
+    try {
+      return company.workdays ? JSON.parse(company.workdays) : [1, 2, 3, 4, 5];
+    } catch {
+      return [1, 2, 3, 4, 5];
+    }
+  })();
+
+  // Calculate workdays in current month
+  const workdaysInMonth = days.filter(day => companyWorkdays.includes(getDay(day)));
+  const workdayCount = workdaysInMonth.length;
+
+  // Calculate distributed override hours per workday
+  const overrideHours = getCurrentMonthOverride();
+  const distributedHoursPerDay = overrideHours && workdayCount > 0 
+    ? parseFloat(overrideHours) / workdayCount 
+    : 0;
+
+  // Check if a day is a workday for this company
+  const isWorkday = (day: Date) => companyWorkdays.includes(getDay(day));
+
   const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
   const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
 
@@ -304,13 +326,13 @@ export function TimesheetView({ company }: TimesheetViewProps) {
         <div className="flex items-center gap-3">
           <Clock className="h-4 w-4 text-blue-600 flex-shrink-0" />
           <div>
-            <div className="flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-4 text-sm flex-wrap">
               <span className="text-blue-900">
                 <span className="font-medium">Logged:</span> {loggedHours.toFixed(1)}h
               </span>
               {getCurrentMonthOverride() && (
-                <span className="text-green-700 font-medium">
-                  Override: {parseFloat(getCurrentMonthOverride()).toFixed(1)}h
+                <span className="text-orange-700 font-medium">
+                  Override: {parseFloat(getCurrentMonthOverride()).toFixed(1)}h ({workdayCount} workdays × {distributedHoursPerDay.toFixed(1)}h)
                 </span>
               )}
               <span className="text-blue-900 font-bold border-l pl-4 border-blue-300">
@@ -387,23 +409,32 @@ export function TimesheetView({ company }: TimesheetViewProps) {
             const dayEntries = companyEntries.filter(e => isSameDay(new Date(e.date), day));
             const totalHours = dayEntries.reduce((acc, e) => acc + parseFloat(e.hours.toString()), 0);
             const holiday = getHoliday(day);
+            const dayIsWorkday = isWorkday(day);
+            const showDistributedHours = overrideHours && dayIsWorkday && distributedHoursPerDay > 0;
             
             return (
               <div 
                 key={day.toISOString()} 
-                className={`bg-background min-h-32 p-2 hover:bg-muted/50 cursor-pointer transition-colors border-t group relative ${isSameDay(day, new Date()) ? 'bg-blue-50/50' : ''} ${holiday?.type === 'regular' ? 'bg-red-50' : ''} ${holiday?.type === 'special' ? 'bg-amber-50' : ''}`}
+                className={`bg-background min-h-32 p-2 hover:bg-muted/50 cursor-pointer transition-colors border-t group relative ${isSameDay(day, new Date()) ? 'bg-blue-50/50' : ''} ${holiday?.type === 'regular' ? 'bg-red-50' : ''} ${holiday?.type === 'special' ? 'bg-amber-50' : ''} ${!dayIsWorkday && !holiday ? 'bg-gray-50/70' : ''}`}
                 onClick={() => handleDayClick(day)}
                 data-testid={`calendar-day-${format(day, 'yyyy-MM-dd')}`}
               >
                 <div className="flex justify-between items-start">
-                  <span className={`text-sm font-medium h-7 w-7 flex items-center justify-center rounded-full ${isSameDay(day, new Date()) ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
+                  <span className={`text-sm font-medium h-7 w-7 flex items-center justify-center rounded-full ${isSameDay(day, new Date()) ? 'bg-primary text-primary-foreground' : !dayIsWorkday ? 'text-gray-400' : 'text-muted-foreground'}`}>
                     {format(day, 'd')}
                   </span>
-                  {totalHours > 0 && (
-                    <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                      {totalHours}h
-                    </span>
-                  )}
+                  <div className="flex flex-col items-end gap-0.5">
+                    {showDistributedHours && (
+                      <span className="text-[10px] font-medium text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded" title="Override distributed">
+                        {distributedHoursPerDay.toFixed(1)}h
+                      </span>
+                    )}
+                    {totalHours > 0 && (
+                      <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                        {totalHours}h
+                      </span>
+                    )}
+                  </div>
                 </div>
                 {holiday && (
                   <div className={`text-[10px] font-medium mt-1 px-1.5 py-0.5 rounded truncate ${holiday.type === 'regular' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
