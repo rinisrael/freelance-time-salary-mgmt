@@ -299,51 +299,58 @@ export function TimesheetView({ company }: TimesheetViewProps) {
         </div>
       </div>
 
-      {/* Monthly Hours Override */}
-      <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
-        <Clock className="h-4 w-4 text-blue-600 flex-shrink-0" />
-        <div className="flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-medium text-blue-900">Monthly Hours Override:</span>
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                step="0.5"
-                min="0"
-                placeholder="Enter hours"
-                className="h-8 w-28 text-sm"
-                value={monthlyOverrideInput}
-                onChange={(e) => setMonthlyOverrideInput(e.target.value)}
-                data-testid="input-monthly-override-quick"
-              />
-              <Button 
-                size="sm" 
-                variant="secondary"
-                onClick={handleOverrideSubmit}
-                disabled={updateCompanyMutation.isPending}
-                data-testid="button-save-monthly-override"
-              >
-                {updateCompanyMutation.isPending ? 'Saving...' : 'Save'}
-              </Button>
-              {monthlyOverrideInput && (
-                <Button 
-                  size="sm" 
-                  variant="ghost"
-                  onClick={() => {
-                    setMonthlyOverrideInput("");
-                    saveOverride("");
-                  }}
-                  data-testid="button-clear-monthly-override"
-                >
-                  Clear
-                </Button>
+      {/* Monthly Hours Summary & Override */}
+      <div className="flex items-center justify-between gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+        <div className="flex items-center gap-3">
+          <Clock className="h-4 w-4 text-blue-600 flex-shrink-0" />
+          <div>
+            <div className="flex items-center gap-4 text-sm">
+              <span className="text-blue-900">
+                <span className="font-medium">Logged:</span> {loggedHours.toFixed(1)}h
+              </span>
+              {getCurrentMonthOverride() && (
+                <span className="text-green-700 font-medium">
+                  Override: {parseFloat(getCurrentMonthOverride()).toFixed(1)}h
+                </span>
               )}
+              <span className="text-blue-900 font-bold border-l pl-4 border-blue-300">
+                Total: {getCurrentMonthOverride() ? parseFloat(getCurrentMonthOverride()).toFixed(1) : loggedHours.toFixed(1)}h
+              </span>
             </div>
           </div>
-          {hasLoggedEntries && (
-            <p className="text-xs text-blue-700 mt-1">
-              You have {loggedHours.toFixed(1)} logged hours this month. Override will replace logged hours for bonus calculation.
-            </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Input
+            type="number"
+            step="0.5"
+            min="0"
+            placeholder="Override hrs"
+            className="h-8 w-28 text-sm"
+            value={monthlyOverrideInput}
+            onChange={(e) => setMonthlyOverrideInput(e.target.value)}
+            data-testid="input-monthly-override-quick"
+          />
+          <Button 
+            size="sm" 
+            variant="secondary"
+            onClick={handleOverrideSubmit}
+            disabled={updateCompanyMutation.isPending}
+            data-testid="button-save-monthly-override"
+          >
+            {updateCompanyMutation.isPending ? 'Saving...' : 'Save'}
+          </Button>
+          {getCurrentMonthOverride() && (
+            <Button 
+              size="sm" 
+              variant="ghost"
+              onClick={() => {
+                setMonthlyOverrideInput("");
+                saveOverride("");
+              }}
+              data-testid="button-clear-monthly-override"
+            >
+              Clear
+            </Button>
           )}
         </div>
       </div>
