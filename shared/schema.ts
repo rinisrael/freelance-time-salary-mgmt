@@ -24,6 +24,17 @@ export const companies = pgTable("companies", {
   holidaySpecialOvertimeRate: decimal("holiday_special_overtime_rate", { precision: 5, scale: 2 }).notNull().default("3.38"),
   vacationLeaveCredits: decimal("vacation_leave_credits", { precision: 5, scale: 2 }).notNull().default("0.00"),
   sickLeaveCredits: decimal("sick_leave_credits", { precision: 5, scale: 2 }).notNull().default("0.00"),
+  deductionsEnabled: boolean("deductions_enabled").notNull().default(false),
+  hdmfEnabled: boolean("hdmf_enabled").notNull().default(false),
+  hdmfAmount: decimal("hdmf_amount", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  sssEnabled: boolean("sss_enabled").notNull().default(false),
+  sssAmount: decimal("sss_amount", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  sssWispEnabled: boolean("sss_wisp_enabled").notNull().default(false),
+  sssWispAmount: decimal("sss_wisp_amount", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  philhealthEnabled: boolean("philhealth_enabled").notNull().default(false),
+  philhealthAmount: decimal("philhealth_amount", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  retirementEnabled: boolean("retirement_enabled").notNull().default(false),
+  retirementAmount: decimal("retirement_amount", { precision: 10, scale: 2 }).notNull().default("0.00"),
   archived: boolean("archived").notNull().default(false),
 });
 
