@@ -109,7 +109,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Companies</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {companies.map((company) => (
+              {companies.filter(c => c.status !== 'archived').map((company) => (
                 <SidebarMenuItem key={company.id}>
                   <SidebarMenuButton 
                     asChild 
@@ -136,7 +136,8 @@ export function AppSidebar() {
                       addCompany({
                         ...data,
                         bonuses: [],
-                        color: getRandomColor()
+                        color: getRandomColor(),
+                        status: 'active'
                       });
                       setIsAddOpen(false);
                     }} />

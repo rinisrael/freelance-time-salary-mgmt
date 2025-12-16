@@ -7,6 +7,8 @@ export type Frequency = 'weekly' | 'bi-weekly' | 'monthly';
 export interface HolidayRates {
   regular: number; // Multiplier, e.g., 1.0
   special: number; // Multiplier, e.g., 1.3
+  regularOvertime: number; // Multiplier for overtime on regular holiday
+  specialOvertime: number; // Multiplier for overtime on special holiday
 }
 
 export interface Company {
@@ -17,16 +19,21 @@ export interface Company {
   frequency: Frequency;
   overtimeRate: number; // Multiplier
   holidayRates: HolidayRates;
+  regularHours: number; // Standard daily hours (e.g. 8)
+  leaveCredits: { vacation: number; sick: number };
+  status: 'active' | 'archived';
   bonuses: { name: string; amount: number }[];
   color: string;
 }
+
+export type EntryType = 'regular' | 'overtime' | 'holiday-regular' | 'holiday-special' | 'holiday-regular-overtime' | 'holiday-special-overtime' | 'vacation-leave' | 'sick-leave';
 
 export interface TimeEntry {
   id: string;
   companyId: string;
   date: Date;
   hours: number;
-  type: 'regular' | 'overtime' | 'holiday-regular' | 'holiday-special';
+  type: EntryType;
   notes?: string;
 }
 
@@ -63,7 +70,10 @@ const MOCK_COMPANIES: Company[] = [
     currency: 'USD',
     frequency: 'monthly',
     overtimeRate: 1.5,
-    holidayRates: { regular: 1.0, special: 1.5 },
+    holidayRates: { regular: 1.0, special: 1.5, regularOvertime: 1.6, specialOvertime: 2.0 },
+    regularHours: 8,
+    leaveCredits: { vacation: 10, sick: 10 },
+    status: 'active',
     bonuses: [{ name: 'Internet Allowance', amount: 50 }],
     color: 'bg-blue-500',
   },
@@ -74,7 +84,10 @@ const MOCK_COMPANIES: Company[] = [
     currency: 'EUR',
     frequency: 'weekly',
     overtimeRate: 2.0,
-    holidayRates: { regular: 1.2, special: 2.0 },
+    holidayRates: { regular: 1.2, special: 2.0, regularOvertime: 2.5, specialOvertime: 3.0 },
+    regularHours: 8,
+    leaveCredits: { vacation: 5, sick: 5 },
+    status: 'active',
     bonuses: [],
     color: 'bg-emerald-500',
   },

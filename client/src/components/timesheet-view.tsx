@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
+import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
+
 interface TimesheetViewProps {
   company: Company;
 }
@@ -137,7 +139,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
                     .map(entry => (
                     <tr key={entry.id} className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                       <td className="p-4 align-middle">{format(new Date(entry.date), 'MMM d, yyyy')}</td>
-                      <td className="p-4 align-middle capitalize">{entry.type.replace('-', ' ')}</td>
+                      <td className="p-4 align-middle capitalize">{entry.type.replace(/-/g, ' ')}</td>
                       <td className="p-4 align-middle">{entry.hours}h</td>
                       <td className="p-4 align-middle text-muted-foreground">{entry.notes || '-'}</td>
                       <td className="p-4 align-middle text-right">
@@ -152,71 +154,12 @@ export function TimesheetView({ company }: TimesheetViewProps) {
         </Card>
       )}
 
-      <EntryDialog 
+      <QuickAddEntryDialog 
         open={isDialogOpen} 
         onOpenChange={setIsDialogOpen} 
-        date={selectedDate} 
-        companyId={company.id}
-        addEntry={addEntry}
+        initialDate={selectedDate || new Date()} 
+        initialCompanyId={company.id}
       />
     </div>
-  );
-}
-
-function EntryDialog({ open, onOpenChange, date, companyId, addEntry }: any) {
-  const [hours, setHours] = useState('8');
-  const [type, setType] = useState('regular');
-  const [notes, setNotes] = useState('');
-
-  const handleSave = () => {
-    if (date) {
-      addEntry({
-        companyId,
-        date: date,
-        hours: Number(hours),
-        type,
-        notes
-      });
-      onOpenChange(false);
-      setHours('8');
-      setNotes('');
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Add Time Entry - {date ? format(date, 'MMM d') : ''}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Hours Worked</Label>
-              <Input type="number" value={hours} onChange={e => setHours(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label>Type</Label>
-              <Select value={type} onValueChange={setType}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="regular">Regular</SelectItem>
-                  <SelectItem value="overtime">Overtime</SelectItem>
-                  <SelectItem value="holiday-regular">Regular Holiday</SelectItem>
-                  <SelectItem value="holiday-special">Special Holiday</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Notes</Label>
-            <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="What did you work on?" />
-          </div>
-          <Button onClick={handleSave} className="w-full">Save Entry</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }

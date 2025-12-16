@@ -23,7 +23,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="h-screen flex flex-col overflow-hidden">
         <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1 hidden md:flex" />
@@ -41,7 +41,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </Breadcrumb>
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-6 bg-muted/20 pb-24 md:pb-6">
+        <main className="flex-1 overflow-auto p-4 md:p-6 bg-muted/20 pb-24 md:pb-6 scroll-smooth">
           {children}
         </main>
         <MobileNav />

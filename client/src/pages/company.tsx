@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { useLocation } from "wouter";
 
+import { Badge } from "@/components/ui/badge";
+
 export default function CompanyPage() {
   const [, params] = useRoute("/company/:id");
   const { companies, updateCompany, deleteCompany } = useApp();
@@ -31,9 +33,9 @@ export default function CompanyPage() {
     );
   }
 
-  const handleDelete = () => {
-    if (confirm("Are you sure you want to delete this company?")) {
-      deleteCompany(company.id);
+  const handleArchive = () => {
+    if (confirm("Are you sure you want to archive this company?")) {
+      updateCompany(company.id, { status: 'archived' });
       setLocation('/dashboard');
     }
   };
@@ -43,11 +45,14 @@ export default function CompanyPage() {
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-display font-bold tracking-tight">{company.name}</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-display font-bold tracking-tight">{company.name}</h1>
+              {company.status === 'archived' && <Badge variant="secondary">Archived</Badge>}
+            </div>
             <p className="text-muted-foreground">Manage timesheets, invoices and settings.</p>
           </div>
-          <Button variant="destructive" size="icon" onClick={handleDelete}>
-            <Trash2 className="h-4 w-4" />
+          <Button variant="secondary" onClick={handleArchive} disabled={company.status === 'archived'}>
+             {company.status === 'archived' ? 'Archived' : 'Archive Company'}
           </Button>
         </div>
 

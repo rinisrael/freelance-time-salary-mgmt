@@ -42,7 +42,7 @@ export function MobileNav() {
                   <DrawerTitle>Select Company</DrawerTitle>
                 </DrawerHeader>
                 <div className="p-4 space-y-3">
-                  {companies.map((company) => (
+                  {companies.filter(c => c.status !== 'archived').map((company) => (
                     <Link key={company.id} href={`/company/${company.id}`}>
                       <a onClick={() => setIsCompanyDrawerOpen(false)} className="flex items-center w-full p-3 rounded-lg border bg-card hover:bg-accent transition-colors">
                          <div className={`h-8 w-8 rounded-full flex items-center justify-center mr-3 ${company.color?.replace('bg-', 'text-') || 'text-primary'} bg-muted`}>
@@ -100,7 +100,8 @@ export function MobileNav() {
               addCompany({
                 ...data,
                 bonuses: [],
-                color: getRandomColor()
+                color: getRandomColor(),
+                status: 'active'
               });
               setIsAddCompanyOpen(false);
               setIsCompanyDrawerOpen(false); 
