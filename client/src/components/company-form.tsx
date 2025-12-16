@@ -70,8 +70,27 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
       bonusStartDate: initialData?.bonusStartDate || null,
       bonusMonthlyOverride: initialData?.bonusMonthlyOverride || null,
       bonusMonthlyHours: initialData?.bonusMonthlyHours || null,
+      workdays: initialData?.workdays || "[1,2,3,4,5]",
     },
   });
+
+  const [selectedWorkdays, setSelectedWorkdays] = useState<number[]>(() => {
+    try {
+      return initialData?.workdays ? JSON.parse(initialData.workdays) : [1, 2, 3, 4, 5];
+    } catch {
+      return [1, 2, 3, 4, 5];
+    }
+  });
+
+  const toggleWorkday = (day: number) => {
+    const updated = selectedWorkdays.includes(day)
+      ? selectedWorkdays.filter(d => d !== day)
+      : [...selectedWorkdays, day].sort((a, b) => a - b);
+    setSelectedWorkdays(updated);
+    form.setValue("workdays", JSON.stringify(updated));
+  };
+
+  const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   const [monthlyHoursOverrides, setMonthlyHoursOverrides] = useState<Record<string, string>>(() => {
     try {
@@ -264,6 +283,29 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                 </FormItem>
               )}
             />
+
+            {/* Workdays Selection */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Workdays</Label>
+              <div className="flex gap-1">
+                {dayLabels.map((day, index) => (
+                  <Button
+                    key={day}
+                    type="button"
+                    variant={selectedWorkdays.includes(index) ? "default" : "outline"}
+                    size="sm"
+                    className="w-12 h-9"
+                    onClick={() => toggleWorkday(index)}
+                    data-testid={`button-workday-${index}`}
+                  >
+                    {day}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Select your working days for this company. Used for distributing monthly hour overrides.
+              </p>
+            </div>
 
             {/* Holiday Rates - Always visible */}
             <div className="space-y-3">

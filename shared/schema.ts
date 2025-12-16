@@ -42,6 +42,7 @@ export const companies = pgTable("companies", {
   bonusStartDate: text("bonus_start_date"),
   bonusMonthlyOverride: decimal("bonus_monthly_override", { precision: 10, scale: 2 }),
   bonusMonthlyHours: text("bonus_monthly_hours"),
+  workdays: text("workdays"),
   archived: boolean("archived").notNull().default(false),
 });
 
