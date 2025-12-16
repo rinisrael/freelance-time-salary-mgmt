@@ -51,9 +51,6 @@ export default function CompanyPage() {
             </div>
             <p className="text-muted-foreground">Manage timesheets, invoices and settings.</p>
           </div>
-          <Button variant="secondary" onClick={handleArchive} disabled={company.status === 'archived'}>
-             {company.status === 'archived' ? 'Archived' : 'Archive Company'}
-          </Button>
         </div>
 
         <Tabs defaultValue="timesheet" className="space-y-4">
@@ -72,11 +69,23 @@ export default function CompanyPage() {
           </TabsContent>
 
           <TabsContent value="settings" className="space-y-4">
-            <div className="max-w-3xl">
+            <div className="max-w-3xl space-y-8">
               <CompanyForm 
                 initialData={company} 
                 onSubmit={(data) => updateCompany(company.id, data)} 
               />
+              
+              <div className="border-t pt-6">
+                <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4">
+                  <h3 className="text-lg font-medium text-destructive mb-2">Danger Zone</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Archiving this company will remove it from your active lists. You can still view it, but it won't appear in selection menus.
+                  </p>
+                  <Button variant="destructive" onClick={handleArchive} disabled={company.status === 'archived'}>
+                     {company.status === 'archived' ? 'Company Archived' : 'Archive Company'}
+                  </Button>
+                </div>
+              </div>
             </div>
           </TabsContent>
         </Tabs>
