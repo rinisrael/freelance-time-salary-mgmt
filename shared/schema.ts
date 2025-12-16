@@ -15,6 +15,7 @@ export const companies = pgTable("companies", {
   currency: text("currency").notNull().default("PHP"),
   paymentFrequency: text("payment_frequency").notNull().default("hourly"),
   regularHours: decimal("regular_hours", { precision: 5, scale: 2 }).notNull().default("8.00"),
+  overtimeEnabled: boolean("overtime_enabled").notNull().default(false),
   overtimeRate: decimal("overtime_rate", { precision: 5, scale: 2 }).notNull().default("1.25"),
   holidayRegularRate: decimal("holiday_regular_rate", { precision: 5, scale: 2 }).notNull().default("2.00"),
   holidaySpecialRate: decimal("holiday_special_rate", { precision: 5, scale: 2 }).notNull().default("2.60"),

@@ -272,9 +272,17 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="regular">Regular</SelectItem>
-                  <SelectItem value="overtime">Overtime</SelectItem>
+                  {selectedCompany?.overtimeEnabled && (
+                    <SelectItem value="overtime">Overtime</SelectItem>
+                  )}
                   <SelectItem value="holiday-regular">Regular Holiday</SelectItem>
                   <SelectItem value="holiday-special">Special Holiday</SelectItem>
+                  {selectedCompany?.overtimeEnabled && (
+                    <>
+                      <SelectItem value="holiday-regular-overtime">Reg. Holiday OT</SelectItem>
+                      <SelectItem value="holiday-special-overtime">Spc. Holiday OT</SelectItem>
+                    </>
+                  )}
                   <SelectItem value="vacation-leave">Vacation Leave</SelectItem>
                   <SelectItem value="sick-leave">Sick Leave</SelectItem>
                 </SelectContent>
