@@ -42,6 +42,19 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
   });
 
   const overtimeEnabled = form.watch("overtimeEnabled");
+  const paymentFrequency = form.watch("paymentFrequency");
+
+  const getRateLabel = () => {
+    switch (paymentFrequency) {
+      case 'hourly': return 'Hourly Rate';
+      case 'daily': return 'Daily Rate';
+      case 'weekly': return 'Weekly Rate';
+      case 'bi-weekly': return 'Bi-Weekly Rate';
+      case 'semi-monthly': return 'Semi-Monthly Rate';
+      case 'monthly': return 'Monthly Rate';
+      default: return 'Rate';
+    }
+  };
 
   const handleSubmit = (values: InsertCompany) => {
     onSubmit(values);
@@ -75,11 +88,11 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                 name="hourlyRate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Hourly Rate</FormLabel>
+                    <FormLabel>{getRateLabel()}</FormLabel>
                     <FormControl>
                       <Input type="number" step="0.01" placeholder="0.00" data-testid="input-hourly-rate" {...field} />
                     </FormControl>
-                    <FormDescription>Your base hourly rate</FormDescription>
+                    <FormDescription>Your base {paymentFrequency || 'hourly'} rate</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

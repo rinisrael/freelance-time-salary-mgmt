@@ -75,10 +75,35 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
     return Math.max(0, total - daysUsed);
   };
 
+  const getHourlyRate = () => {
+    if (!selectedCompany) return 0;
+    
+    const inputRate = Number(selectedCompany.hourlyRate) || 0;
+    const regHours = Number(selectedCompany.regularHours) || 8;
+    const frequency = selectedCompany.paymentFrequency || 'hourly';
+    
+    switch (frequency) {
+      case 'hourly':
+        return inputRate;
+      case 'daily':
+        return inputRate / regHours;
+      case 'weekly':
+        return inputRate / (regHours * 5);
+      case 'bi-weekly':
+        return inputRate / (regHours * 10);
+      case 'semi-monthly':
+        return inputRate / (regHours * 10.83);
+      case 'monthly':
+        return inputRate / (regHours * 21.67);
+      default:
+        return inputRate;
+    }
+  };
+
   const calculateRate = (entryType: string) => {
     if (!selectedCompany) return 0;
     
-    const baseRate = Number(selectedCompany.hourlyRate) || 0;
+    const baseRate = getHourlyRate();
     
     switch (entryType) {
       case 'regular':
