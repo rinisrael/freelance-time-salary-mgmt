@@ -196,13 +196,12 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
                   {date ? format(date, "PPP") : <span>Pick a date</span>}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[350px] p-0" align="start" sideOffset={4}>
+              <PopoverContent className="w-auto p-0" align="center" sideOffset={4}>
                 <Calendar
                   mode="single"
                   selected={date}
                   onSelect={setDate}
                   initialFocus
-                  className="[--cell-size:2.75rem] p-3"
                 />
               </PopoverContent>
             </Popover>
