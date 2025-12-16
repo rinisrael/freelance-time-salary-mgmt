@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
-import Landing from "@/pages/landing";
 import DashboardPage from "@/pages/dashboard";
 import CompanyPage from "@/pages/company";
 import SettingsPage from "@/pages/settings";
@@ -17,7 +16,7 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-gray-600">Loading...</p>
         </div>
       </div>
@@ -34,7 +33,7 @@ function Router() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-gray-600">Loading...</p>
         </div>
       </div>
@@ -44,7 +43,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/">
-        {isAuthenticated ? <Redirect to="/dashboard" /> : <Landing />}
+        {isAuthenticated ? <Redirect to="/dashboard" /> : (() => { window.location.href = "/api/login"; return null; })()}
       </Route>
       <Route path="/dashboard">
         <ProtectedRoute component={DashboardPage} />

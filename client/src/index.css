@@ -67,7 +67,7 @@
   --popover: 0 0% 100%;
   --popover-foreground: 222 47% 11%;
 
-  --primary: 26 100% 56%; /* Orange #ff7e1d */
+  --primary: 24 100% 45%; /* Darker Orange for better contrast */
   --primary-foreground: 0 0% 100%;
 
   --secondary: 210 40% 96.1%;
@@ -84,11 +84,11 @@
 
   --border: 220 13% 91%;
   --input: 220 13% 91%;
-  --ring: 26 100% 56%;
+  --ring: 24 100% 45%;
 
   --radius: 1rem; /* iOS Rounded Corners */
 
-  --chart-1: 26 100% 56%;
+  --chart-1: 24 100% 45%;
   --chart-2: 173 58% 39%;
   --chart-3: 197 37% 24%;
   --chart-4: 43 74% 66%;
@@ -96,7 +96,7 @@
 
   --sidebar: 222 47% 11%;
   --sidebar-foreground: 210 40% 98%;
-  --sidebar-primary: 26 100% 56%;
+  --sidebar-primary: 24 100% 45%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 217 33% 17%;
   --sidebar-accent-foreground: 210 40% 98%;
@@ -131,9 +131,9 @@
 
   --border: 217.2 32.6% 17.5%;
   --input: 217.2 32.6% 17.5%;
-  --ring: 26 100% 56%;
+  --ring: 24 100% 45%;
 
-  --chart-1: 26 100% 56%;
+  --chart-1: 24 100% 45%;
   --chart-2: 160 60% 45%;
   --chart-3: 30 80% 55%;
   --chart-4: 280 65% 60%;
@@ -141,7 +141,7 @@
   
   --sidebar: 0 0% 0%;
   --sidebar-foreground: 210 40% 98%;
-  --sidebar-primary: 26 100% 56%;
+  --sidebar-primary: 24 100% 45%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 217 33% 17%;
   --sidebar-accent-foreground: 210 40% 98%;
