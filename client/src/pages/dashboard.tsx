@@ -44,10 +44,10 @@ export default function DashboardPage() {
   return (
     <Layout>
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-display font-bold tracking-tight">Dashboard</h1>
-          <div className="text-sm text-muted-foreground">
-            {format(new Date(), 'EEEE, MMMM do, yyyy')}
+        <div className="flex flex-col space-y-1 pb-2">
+          <h1 className="text-4xl font-bold tracking-tight text-foreground">Dashboard</h1>
+          <div className="text-lg text-muted-foreground font-medium">
+            {format(new Date(), 'EEEE, MMMM do')}
           </div>
         </div>
 
