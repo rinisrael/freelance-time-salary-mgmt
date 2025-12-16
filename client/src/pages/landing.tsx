@@ -14,14 +14,19 @@ export default function Landing() {
             </p>
           </div>
 
-          <Button
-            size="lg"
-            className="text-lg px-8 py-6"
-            onClick={() => window.location.href = "/api/login"}
-            data-testid="button-login"
-          >
-            Sign in with Replit
-          </Button>
+          <div className="space-y-4">
+            <Button
+              size="lg"
+              className="text-lg px-8 py-6"
+              onClick={() => window.location.href = "/api/login"}
+              data-testid="button-login"
+            >
+              Get Started
+            </Button>
+            <p className="text-sm text-gray-500">
+              Sign in with Google, GitHub, Apple, or email and password
+            </p>
+          </div>
 
           <div className="mt-16 grid md:grid-cols-3 gap-8">
             <div className="p-6 bg-white rounded-xl shadow-sm">

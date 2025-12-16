@@ -57,11 +57,14 @@ export class DatabaseStorage implements IStorage {
 
   // Time Entries
   async getTimeEntries(userId: string, companyId?: string): Promise<TimeEntry[]> {
-    const conditions = [eq(timeEntries.userId, userId)];
     if (companyId) {
-      conditions.push(eq(timeEntries.companyId, companyId));
+      return await db.select().from(timeEntries)
+        .where(and(eq(timeEntries.userId, userId), eq(timeEntries.companyId, companyId)))
+        .orderBy(desc(timeEntries.date));
     }
-    return await db.select().from(timeEntries).where(and(...conditions)).orderBy(desc(timeEntries.date));
+    return await db.select().from(timeEntries)
+      .where(eq(timeEntries.userId, userId))
+      .orderBy(desc(timeEntries.date));
   }
 
   async getTimeEntry(id: string, userId: string): Promise<TimeEntry | undefined> {

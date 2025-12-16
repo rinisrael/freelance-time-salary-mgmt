@@ -14,7 +14,7 @@ export async function registerRoutes(
   registerAuthRoutes(app);
 
   // Helper to get user ID from request
-  const getUserId = (req: any): string => req.user.claims.sub;
+  const getUserId = (req: any): string => req.user?.claims?.sub || req.user?.id || req.user?.userId;
 
   // Companies routes
   app.get("/api/companies", isAuthenticated, async (req: any, res) => {
