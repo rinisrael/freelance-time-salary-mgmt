@@ -20,9 +20,11 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarIcon, RefreshCw, Calculator, Clock } from "lucide-react";
+import { Calendar as CalendarIcon, RefreshCw, Calculator, Clock, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRecalculateRates } from "@/hooks/use-companies";
+import { Checkbox } from "@/components/ui/checkbox";
+import { type PdfSettings, defaultPdfSettings } from "@/components/invoice-generator";
 
 interface CompanyFormProps {
   initialData?: Company;
@@ -100,6 +102,19 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
     }
   });
 
+  const [pdfSettings, setPdfSettings] = useState<PdfSettings>(() => {
+    try {
+      return initialData?.pdfSettings ? { ...defaultPdfSettings, ...JSON.parse(initialData.pdfSettings) } : defaultPdfSettings;
+    } catch {
+      return defaultPdfSettings;
+    }
+  });
+
+  const togglePdfSetting = (key: keyof PdfSettings) => {
+    const updated = { ...pdfSettings, [key]: !pdfSettings[key] };
+    setPdfSettings(updated);
+  };
+
   const updateMonthlyHours = (month: number, hours: string) => {
     const updated = { ...monthlyHoursOverrides };
     if (hours && parseFloat(hours) > 0) {
@@ -175,6 +190,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
     if (effectiveDate) {
       values.rateEffectiveDate = format(effectiveDate, 'yyyy-MM-dd');
     }
+    values.pdfSettings = JSON.stringify(pdfSettings);
     onSubmit(values);
   };
 
@@ -833,6 +849,134 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                           />
                         </div>
                       ))}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* PDF Settings Card */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  PDF Invoice Settings
+                </CardTitle>
+                <CardDescription>
+                  Configure which fields to display in the PDF invoice
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-3">
+                    <div className="text-sm font-medium text-muted-foreground">Header Information</div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-invoice-period"
+                        checked={pdfSettings.showInvoicePeriod}
+                        onCheckedChange={() => togglePdfSetting('showInvoicePeriod')}
+                        data-testid="checkbox-pdf-invoice-period"
+                      />
+                      <Label htmlFor="pdf-invoice-period" className="text-sm">Invoice Period</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-pay-date"
+                        checked={pdfSettings.showPayDate}
+                        onCheckedChange={() => togglePdfSetting('showPayDate')}
+                        data-testid="checkbox-pdf-pay-date"
+                      />
+                      <Label htmlFor="pdf-pay-date" className="text-sm">Pay Date</Label>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="text-sm font-medium text-muted-foreground">Summary Fields</div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-total-hours"
+                        checked={pdfSettings.showTotalHours}
+                        onCheckedChange={() => togglePdfSetting('showTotalHours')}
+                        data-testid="checkbox-pdf-total-hours"
+                      />
+                      <Label htmlFor="pdf-total-hours" className="text-sm">Total Hours</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-total-pay"
+                        checked={pdfSettings.showTotalPay}
+                        onCheckedChange={() => togglePdfSetting('showTotalPay')}
+                        data-testid="checkbox-pdf-total-pay"
+                      />
+                      <Label htmlFor="pdf-total-pay" className="text-sm">Total Pay</Label>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="pt-2 border-t">
+                  <div className="text-sm font-medium text-muted-foreground mb-3">Table Columns</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-dates"
+                        checked={pdfSettings.showDatesColumn}
+                        onCheckedChange={() => togglePdfSetting('showDatesColumn')}
+                        data-testid="checkbox-pdf-dates"
+                      />
+                      <Label htmlFor="pdf-dates" className="text-sm">Dates</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-regular"
+                        checked={pdfSettings.showRegularHours}
+                        onCheckedChange={() => togglePdfSetting('showRegularHours')}
+                        data-testid="checkbox-pdf-regular"
+                      />
+                      <Label htmlFor="pdf-regular" className="text-sm">Regular Hours</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-overtime"
+                        checked={pdfSettings.showOvertimeHours}
+                        onCheckedChange={() => togglePdfSetting('showOvertimeHours')}
+                        data-testid="checkbox-pdf-overtime"
+                      />
+                      <Label htmlFor="pdf-overtime" className="text-sm">Overtime</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-holiday-regular"
+                        checked={pdfSettings.showHolidayRegular}
+                        onCheckedChange={() => togglePdfSetting('showHolidayRegular')}
+                        data-testid="checkbox-pdf-holiday-regular"
+                      />
+                      <Label htmlFor="pdf-holiday-regular" className="text-sm">Reg Holiday</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-holiday-regular-ot"
+                        checked={pdfSettings.showHolidayRegularOvertime}
+                        onCheckedChange={() => togglePdfSetting('showHolidayRegularOvertime')}
+                        data-testid="checkbox-pdf-holiday-regular-ot"
+                      />
+                      <Label htmlFor="pdf-holiday-regular-ot" className="text-sm">Reg Holiday OT</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-holiday-special"
+                        checked={pdfSettings.showHolidaySpecial}
+                        onCheckedChange={() => togglePdfSetting('showHolidaySpecial')}
+                        data-testid="checkbox-pdf-holiday-special"
+                      />
+                      <Label htmlFor="pdf-holiday-special" className="text-sm">Spc Holiday</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pdf-holiday-special-ot"
+                        checked={pdfSettings.showHolidaySpecialOvertime}
+                        onCheckedChange={() => togglePdfSetting('showHolidaySpecialOvertime')}
+                        data-testid="checkbox-pdf-holiday-special-ot"
+                      />
+                      <Label htmlFor="pdf-holiday-special-ot" className="text-sm">Spc Holiday OT</Label>
                     </div>
                   </div>
                 </div>
