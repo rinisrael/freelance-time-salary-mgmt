@@ -129,13 +129,16 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </DialogTrigger>
                   <DialogContent className="max-w-2xl">
-                    <CompanyForm onSubmit={(data) => {
-                      createCompanyMutation.mutate(data, {
-                        onSuccess: () => {
-                          setIsAddOpen(false);
-                        }
-                      });
-                    }} />
+                    <CompanyForm 
+                      key={isAddOpen ? 'add-new' : 'closed'}
+                      onSubmit={(data) => {
+                        createCompanyMutation.mutate(data, {
+                          onSuccess: () => {
+                            setIsAddOpen(false);
+                          }
+                        });
+                      }} 
+                    />
                   </DialogContent>
                 </Dialog>
               </SidebarMenuItem>

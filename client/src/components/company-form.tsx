@@ -407,7 +407,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-4">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <Label>HDMF (Pag-IBIG)</Label>
@@ -567,7 +567,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                       control={form.control}
                       name="withholdingTaxEnabled"
                       render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white col-span-2">
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white">
                           <div className="space-y-0.5">
                             <FormLabel className="text-sm font-medium">Withholding Tax (Auto-calculated)</FormLabel>
                             <FormDescription className="text-xs">

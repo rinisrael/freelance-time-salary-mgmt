@@ -96,14 +96,17 @@ export function MobileNav() {
       
       <Dialog open={isAddCompanyOpen} onOpenChange={setIsAddCompanyOpen}>
         <DialogContent className="max-w-md rounded-lg">
-           <CompanyForm onSubmit={(data) => {
-              createCompanyMutation.mutate(data, {
-                onSuccess: () => {
-                  setIsAddCompanyOpen(false);
-                  setIsCompanyDrawerOpen(false);
-                }
-              });
-            }} />
+           <CompanyForm 
+             key={isAddCompanyOpen ? 'add-new' : 'closed'}
+             onSubmit={(data) => {
+               createCompanyMutation.mutate(data, {
+                 onSuccess: () => {
+                   setIsAddCompanyOpen(false);
+                   setIsCompanyDrawerOpen(false);
+                 }
+               });
+             }} 
+           />
         </DialogContent>
       </Dialog>
     </>

@@ -84,6 +84,7 @@ export default function CompanyPage() {
           <TabsContent value="settings" className="space-y-4">
             <div className="max-w-3xl space-y-8">
               <CompanyForm 
+                key={company.id}
                 initialData={company} 
                 onSubmit={(data) => updateCompanyMutation.mutate({ id: company.id, company: data })} 
               />
