@@ -46,12 +46,11 @@ export function AppSidebar() {
              <img src={logo} alt="Logo" className="h-5 w-5 object-contain" />
           </div>
           <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-semibold text-sidebar-foreground">FreelanceTime</span>
+            <span className="truncate font-semibold text-sidebar-foreground">Time Keeper</span>
             <span className="truncate text-xs text-sidebar-foreground/70">Pro Edition</span>
           </div>
         </div>
       </SidebarHeader>
-      
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
@@ -146,7 +145,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-
       <SidebarFooter className="border-t border-sidebar-border p-4">
         <div className="flex items-center gap-3 overflow-hidden">
           <Avatar className="h-8 w-8 rounded-lg">

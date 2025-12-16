@@ -58,11 +58,27 @@ export const timeEntries = pgTable("time_entries", {
   notes: text("notes"),
 });
 
+export const allowances = pgTable("allowances", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyId: varchar("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  isTaxable: boolean("is_taxable").notNull().default(false),
+});
+
 export const companiesRelations = relations(companies, ({ many, one }) => ({
   timeEntries: many(timeEntries),
+  allowances: many(allowances),
   user: one(users, {
     fields: [companies.userId],
     references: [users.id],
+  }),
+}));
+
+export const allowancesRelations = relations(allowances, ({ one }) => ({
+  company: one(companies, {
+    fields: [allowances.companyId],
+    references: [companies.id],
   }),
 }));
 
@@ -93,7 +109,13 @@ export const insertTimeEntrySchema = createInsertSchema(timeEntries).omit({
   userId: true,
 });
 
+export const insertAllowanceSchema = createInsertSchema(allowances).omit({
+  id: true,
+});
+
 export type Company = typeof companies.$inferSelect;
 export type InsertCompany = z.infer<typeof insertCompanySchema>;
 export type TimeEntry = typeof timeEntries.$inferSelect;
 export type InsertTimeEntry = z.infer<typeof insertTimeEntrySchema>;
+export type Allowance = typeof allowances.$inferSelect;
+export type InsertAllowance = z.infer<typeof insertAllowanceSchema>;
