@@ -35,8 +35,11 @@ export const companies = pgTable("companies", {
   philhealthAmount: decimal("philhealth_amount", { precision: 10, scale: 2 }).notNull().default("0.00"),
   retirementEnabled: boolean("retirement_enabled").notNull().default(false),
   retirementAmount: decimal("retirement_amount", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  withholdingTaxEnabled: boolean("withholding_tax_enabled").notNull().default(false),
   thirteenthMonthEnabled: boolean("thirteenth_month_enabled").notNull().default(false),
   fourteenthMonthEnabled: boolean("fourteenth_month_enabled").notNull().default(false),
+  bonusStartDate: text("bonus_start_date"),
+  bonusMonthlyOverride: decimal("bonus_monthly_override", { precision: 10, scale: 2 }),
   archived: boolean("archived").notNull().default(false),
 });
 

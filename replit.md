@@ -56,6 +56,30 @@ When editing a company, users can set a Rate Effective Date and click "Recalcula
 
 The recalculation converts the entered rate to hourly (based on payment frequency) and applies the appropriate multipliers for each entry type (regular, overtime, holiday, etc.).
 
+### Deductions Feature
+Companies can enable Philippine government deductions including:
+- HDMF (Pag-IBIG) - Fixed amount
+- SSS - Fixed amount
+- SSS WISP - Fixed amount
+- PhilHealth - Fixed amount
+- Retirement - Fixed amount
+- Withholding Tax (BIR) - Auto-calculated based on 2023 TRAIN Law tax brackets
+
+The withholding tax is calculated using the BIR progressive tax table:
+- ₱0 - ₱20,833: 0%
+- ₱20,833.01 - ₱33,333: 20% of excess over ₱20,833
+- ₱33,333.01 - ₱66,666: ₱2,500 + 25% of excess over ₱33,333
+- ₱66,666.01 - ₱166,666: ₱10,833 + 30% of excess over ₱66,666
+- ₱166,666.01 - ₱666,666: ₱40,833 + 32% of excess over ₱166,666
+- Over ₱666,666: ₱200,833 + 35% of excess over ₱666,666
+
+### 13th/14th Month Bonus Feature
+Companies can enable 13th and 14th month pay bonuses. The bonus is calculated as annual basic salary / 12 (regular hours only, excluding overtime).
+
+Bonus override settings:
+- **Employment Start Date**: If set, the system calculates months worked and prorates the bonus accordingly
+- **Monthly Salary Override**: Allows manual entry of expected monthly salary for bonus calculation when time entries are incomplete
+
 ### Authentication
 - **Provider**: Replit Auth (OpenID Connect)
 - **Session Management**: Express sessions with PostgreSQL store

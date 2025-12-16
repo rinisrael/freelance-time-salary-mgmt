@@ -38,13 +38,16 @@ export function MobileNav() {
                 </DrawerHeader>
                 <div className="p-4 space-y-3">
                   {companies.filter(c => !c.archived).map((company) => (
-                    <Link key={company.id} href={`/company/${company.id}`}>
-                      <a onClick={() => setIsCompanyDrawerOpen(false)} className="flex items-center w-full p-3 rounded-lg border bg-card hover:bg-accent transition-colors">
-                         <div className="h-8 w-8 rounded-full flex items-center justify-center mr-3 text-primary bg-muted">
-                            <Briefcase className="h-4 w-4" />
-                         </div>
-                         <span className="font-medium">{company.name}</span>
-                      </a>
+                    <Link 
+                      key={company.id} 
+                      href={`/company/${company.id}`}
+                      onClick={() => setIsCompanyDrawerOpen(false)} 
+                      className="flex items-center w-full p-3 rounded-lg border bg-card hover:bg-accent transition-colors"
+                    >
+                      <div className="h-8 w-8 rounded-full flex items-center justify-center mr-3 text-primary bg-muted">
+                        <Briefcase className="h-4 w-4" />
+                      </div>
+                      <span className="font-medium">{company.name}</span>
                     </Link>
                   ))}
                   <Button className="w-full mt-4" onClick={() => setIsAddCompanyOpen(true)}>
@@ -70,19 +73,21 @@ export function MobileNav() {
           </button>
 
           {/* Profile Tab (Dashboard) */}
-          <Link href="/dashboard">
-            <a className={cn("flex flex-col items-center justify-center w-full h-full space-y-1", location === "/dashboard" ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
-              <User className="h-5 w-5" />
-              <span className="text-[10px] font-medium">Profile</span>
-            </a>
+          <Link 
+            href="/dashboard"
+            className={cn("flex flex-col items-center justify-center w-full h-full space-y-1", location === "/dashboard" ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          >
+            <User className="h-5 w-5" />
+            <span className="text-[10px] font-medium">Profile</span>
           </Link>
 
           {/* Settings Tab */}
-          <Link href="/settings">
-            <a className={cn("flex flex-col items-center justify-center w-full h-full space-y-1", location === "/settings" ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
-              <Settings className="h-5 w-5" />
-              <span className="text-[10px] font-medium">Settings</span>
-            </a>
+          <Link 
+            href="/settings"
+            className={cn("flex flex-col items-center justify-center w-full h-full space-y-1", location === "/settings" ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          >
+            <Settings className="h-5 w-5" />
+            <span className="text-[10px] font-medium">Settings</span>
           </Link>
         </nav>
       </div>

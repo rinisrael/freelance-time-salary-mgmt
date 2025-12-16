@@ -14,12 +14,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarIcon, RefreshCw } from "lucide-react";
+import { Calendar as CalendarIcon, RefreshCw, Calculator } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRecalculateRates } from "@/hooks/use-companies";
 
@@ -62,8 +63,11 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
       philhealthAmount: initialData?.philhealthAmount || "0.00",
       retirementEnabled: initialData?.retirementEnabled ?? false,
       retirementAmount: initialData?.retirementAmount || "0.00",
+      withholdingTaxEnabled: initialData?.withholdingTaxEnabled ?? false,
       thirteenthMonthEnabled: initialData?.thirteenthMonthEnabled ?? false,
       fourteenthMonthEnabled: initialData?.fourteenthMonthEnabled ?? false,
+      bonusStartDate: initialData?.bonusStartDate || null,
+      bonusMonthlyOverride: initialData?.bonusMonthlyOverride || null,
     },
   });
 
@@ -400,7 +404,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <FormLabel>HDMF (Pag-IBIG)</FormLabel>
+                        <Label>HDMF (Pag-IBIG)</Label>
                         <FormField
                           control={form.control}
                           name="hdmfEnabled"
@@ -431,7 +435,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
 
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <FormLabel>SSS</FormLabel>
+                        <Label>SSS</Label>
                         <FormField
                           control={form.control}
                           name="sssEnabled"
@@ -462,7 +466,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
 
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <FormLabel>SSS WISP</FormLabel>
+                        <Label>SSS WISP</Label>
                         <FormField
                           control={form.control}
                           name="sssWispEnabled"
@@ -493,7 +497,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
 
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <FormLabel>PhilHealth</FormLabel>
+                        <Label>PhilHealth</Label>
                         <FormField
                           control={form.control}
                           name="philhealthEnabled"
@@ -524,7 +528,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
 
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <FormLabel>Retirement</FormLabel>
+                        <Label>Retirement</Label>
                         <FormField
                           control={form.control}
                           name="retirementEnabled"
@@ -552,6 +556,28 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                         )}
                       />
                     </div>
+
+                    <FormField
+                      control={form.control}
+                      name="withholdingTaxEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white col-span-2">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-sm font-medium">Withholding Tax (Auto-calculated)</FormLabel>
+                            <FormDescription className="text-xs">
+                              Automatically calculated based on BIR tax brackets
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-withholding-tax-enabled"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 </CardContent>
               </Card>
@@ -608,6 +634,79 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                       </FormItem>
                     )}
                   />
+                </div>
+                
+                <div className="border-t pt-4 mt-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Calculator className="h-4 w-4 text-green-600" />
+                    <span className="text-sm font-medium">Bonus Override Settings</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-3">
+                    Use these settings if you didn't log hours for the full year. Set the start date to calculate your expected monthly salary automatically.
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="bonusStartDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Employment Start Date</FormLabel>
+                          <FormDescription className="text-xs">
+                            When did you start working for this company?
+                          </FormDescription>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant="outline"
+                                  className={cn(
+                                    "w-full justify-start text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                  data-testid="button-bonus-start-date"
+                                >
+                                  <CalendarIcon className="mr-2 h-4 w-4" />
+                                  {field.value ? format(new Date(field.value), "PPP") : "Pick a start date"}
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto min-w-[320px] p-0" align="start" sideOffset={4}>
+                              <Calendar
+                                mode="single"
+                                selected={field.value ? new Date(field.value) : undefined}
+                                onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : null)}
+                                initialFocus
+                                className="[--cell-size:2.75rem] sm:[--cell-size:3rem] p-4"
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="bonusMonthlyOverride"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Monthly Salary Override</FormLabel>
+                          <FormDescription className="text-xs">
+                            Set expected monthly salary for bonus calculation
+                          </FormDescription>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="Leave blank to auto-calculate"
+                              data-testid="input-bonus-monthly-override"
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(e.target.value || null)}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </div>
               </CardContent>
             </Card>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { format, startOfMonth, endOfMonth, startOfYear, endOfYear, isWithinInterval } from "date-fns";
+import { format, startOfMonth, endOfMonth, startOfYear, endOfYear, isWithinInterval, differenceInMonths } from "date-fns";
 import type { Company, TimeEntry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,6 +9,22 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Calendar as CalendarIcon, Download, FileText, Gift } from "lucide-react";
 import { useTimeEntries } from "@/hooks/use-time-entries";
+
+const calculateBIRWithholdingTax = (monthlyTaxableIncome: number): number => {
+  if (monthlyTaxableIncome <= 20833) {
+    return 0;
+  } else if (monthlyTaxableIncome <= 33333) {
+    return (monthlyTaxableIncome - 20833) * 0.20;
+  } else if (monthlyTaxableIncome <= 66666) {
+    return 2500 + (monthlyTaxableIncome - 33333) * 0.25;
+  } else if (monthlyTaxableIncome <= 166666) {
+    return 10833 + (monthlyTaxableIncome - 66666) * 0.30;
+  } else if (monthlyTaxableIncome <= 666666) {
+    return 40833 + (monthlyTaxableIncome - 166666) * 0.32;
+  } else {
+    return 200833 + (monthlyTaxableIncome - 666666) * 0.35;
+  }
+};
 
 interface InvoiceGeneratorProps {
   company: Company;
@@ -23,7 +39,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
   const [include13thMonth, setInclude13thMonth] = useState(false);
   const [include14thMonth, setInclude14thMonth] = useState(false);
 
-  const calculateDeductions = () => {
+  const calculateDeductions = (grossAmount: number) => {
     const deductions: { name: string; amount: number }[] = [];
     
     if (company.deductionsEnabled) {
@@ -42,6 +58,12 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
       if (company.retirementEnabled) {
         deductions.push({ name: "Retirement", amount: parseFloat(company.retirementAmount?.toString() || "0") });
       }
+      if (company.withholdingTaxEnabled) {
+        const fixedDeductions = deductions.reduce((acc, d) => acc + d.amount, 0);
+        const taxableIncome = grossAmount - fixedDeductions;
+        const withholdingTax = calculateBIRWithholdingTax(taxableIncome);
+        deductions.push({ name: "Withholding Tax (BIR)", amount: withholdingTax });
+      }
     }
     
     return deductions;
@@ -52,24 +74,50 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
     
     if (!dateRange?.to) return bonuses;
     
-    // Get all regular entries for the year of the invoice period (basic salary only, no overtime)
-    const invoiceYear = dateRange.to;
-    const yearStart = startOfYear(invoiceYear);
-    const yearEnd = endOfYear(invoiceYear);
+    let monthlyBonus = 0;
     
-    const yearlyRegularEntries = allEntries.filter(e => 
-      e.companyId === company.id && 
-      e.type === 'regular' &&
-      isWithinInterval(new Date(e.date), { start: yearStart, end: yearEnd })
-    );
-    
-    // Calculate annual basic salary from regular entries
-    const annualBasicSalary = yearlyRegularEntries.reduce((acc, entry) => {
-      return acc + (parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()));
-    }, 0);
-    
-    // 13th/14th month = annual basic salary / 12
-    const monthlyBonus = annualBasicSalary / 12;
+    // Check for monthly override first
+    if (company.bonusMonthlyOverride && parseFloat(company.bonusMonthlyOverride.toString()) > 0) {
+      // Use override value directly
+      monthlyBonus = parseFloat(company.bonusMonthlyOverride.toString());
+    } else {
+      // Calculate from entries
+      const invoiceYear = dateRange.to;
+      const yearStart = startOfYear(invoiceYear);
+      const yearEnd = endOfYear(invoiceYear);
+      
+      // If start date is set, use it to determine the number of months worked
+      let monthsWorked = 12;
+      if (company.bonusStartDate) {
+        const startDate = new Date(company.bonusStartDate);
+        if (startDate.getFullYear() === invoiceYear.getFullYear()) {
+          // Started this year, calculate months from start date to year end
+          monthsWorked = Math.min(12, differenceInMonths(yearEnd, startDate) + 1);
+        }
+      }
+      
+      const yearlyRegularEntries = allEntries.filter(e => 
+        e.companyId === company.id && 
+        e.type === 'regular' &&
+        isWithinInterval(new Date(e.date), { start: yearStart, end: yearEnd })
+      );
+      
+      // Calculate annual basic salary from regular entries
+      const totalEarnings = yearlyRegularEntries.reduce((acc, entry) => {
+        return acc + (parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()));
+      }, 0);
+      
+      // If we have a start date and limited months, prorate the bonus
+      if (monthsWorked < 12 && monthsWorked > 0 && totalEarnings > 0) {
+        // Estimate monthly salary from logged entries
+        const estimatedMonthlySalary = totalEarnings / monthsWorked;
+        // Prorate: (monthly salary * months worked) / 12
+        monthlyBonus = (estimatedMonthlySalary * monthsWorked) / 12;
+      } else {
+        // Full year: 13th/14th month = annual basic salary / 12
+        monthlyBonus = totalEarnings / 12;
+      }
+    }
     
     if (include13thMonth && company.thirteenthMonthEnabled) {
       bonuses.push({ name: "13th Month Pay", amount: monthlyBonus });
@@ -95,7 +143,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
       return acc + (parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()));
     }, 0);
 
-    const deductions = calculateDeductions();
+    const deductions = calculateDeductions(totalAmount);
     const totalDeductions = deductions.reduce((acc, d) => acc + d.amount, 0);
     
     const bonuses = calculateBonus();
