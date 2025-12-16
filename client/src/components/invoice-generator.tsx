@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { format, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
+import { format, startOfMonth, endOfMonth, startOfYear, endOfYear, isWithinInterval } from "date-fns";
 import type { Company, TimeEntry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarIcon, Download, FileText } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Calendar as CalendarIcon, Download, FileText, Gift } from "lucide-react";
 import { useTimeEntries } from "@/hooks/use-time-entries";
 
 interface InvoiceGeneratorProps {
@@ -18,6 +20,8 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
     from: startOfMonth(new Date()),
     to: endOfMonth(new Date()),
   });
+  const [include13thMonth, setInclude13thMonth] = useState(false);
+  const [include14thMonth, setInclude14thMonth] = useState(false);
 
   const calculateDeductions = () => {
     const deductions: { name: string; amount: number }[] = [];
@@ -43,6 +47,37 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
     return deductions;
   };
 
+  const calculateBonus = () => {
+    const bonuses: { name: string; amount: number }[] = [];
+    
+    // Get all regular entries for the current year (basic salary only, no overtime)
+    const yearStart = startOfYear(new Date());
+    const yearEnd = endOfYear(new Date());
+    
+    const yearlyRegularEntries = allEntries.filter(e => 
+      e.companyId === company.id && 
+      e.type === 'regular' &&
+      isWithinInterval(new Date(e.date), { start: yearStart, end: yearEnd })
+    );
+    
+    // Calculate annual basic salary from regular entries
+    const annualBasicSalary = yearlyRegularEntries.reduce((acc, entry) => {
+      return acc + (parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()));
+    }, 0);
+    
+    // 13th/14th month = annual basic salary / 12
+    const monthlyBonus = annualBasicSalary / 12;
+    
+    if (include13thMonth && company.thirteenthMonthEnabled) {
+      bonuses.push({ name: "13th Month Pay", amount: monthlyBonus });
+    }
+    if (include14thMonth && company.fourteenthMonthEnabled) {
+      bonuses.push({ name: "14th Month Pay", amount: monthlyBonus });
+    }
+    
+    return bonuses;
+  };
+
   const generateInvoice = () => {
     if (!dateRange?.from || !dateRange?.to) return null;
 
@@ -59,9 +94,13 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
 
     const deductions = calculateDeductions();
     const totalDeductions = deductions.reduce((acc, d) => acc + d.amount, 0);
-    const netAmount = totalAmount - totalDeductions;
+    
+    const bonuses = calculateBonus();
+    const totalBonus = bonuses.reduce((acc, b) => acc + b.amount, 0);
+    
+    const netAmount = totalAmount + totalBonus - totalDeductions;
 
-    return { totalHours, totalAmount, invoiceEntries, deductions, totalDeductions, netAmount };
+    return { totalHours, totalAmount, invoiceEntries, deductions, totalDeductions, bonuses, totalBonus, netAmount };
   };
 
   const data = generateInvoice();
@@ -111,6 +150,39 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                   </PopoverContent>
                 </Popover>
               </div>
+              
+              {(company.thirteenthMonthEnabled || company.fourteenthMonthEnabled) && (
+                <div className="border-t pt-4 mt-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Gift className="h-4 w-4 text-green-600" />
+                    <span className="text-sm font-medium">Include Bonus Pay</span>
+                  </div>
+                  <div className="space-y-3">
+                    {company.thirteenthMonthEnabled && (
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="include-13th" className="text-sm">13th Month Pay</Label>
+                        <Switch
+                          id="include-13th"
+                          checked={include13thMonth}
+                          onCheckedChange={setInclude13thMonth}
+                          data-testid="switch-include-13th-month"
+                        />
+                      </div>
+                    )}
+                    {company.fourteenthMonthEnabled && (
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="include-14th" className="text-sm">14th Month Pay</Label>
+                        <Switch
+                          id="include-14th"
+                          checked={include14thMonth}
+                          onCheckedChange={setInclude14thMonth}
+                          data-testid="switch-include-14th-month"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
           </CardContent>
         </Card>
 
@@ -129,6 +201,20 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                 <span className="font-bold">{company.currency} {data.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               
+              {data.bonuses.length > 0 && (
+                <>
+                  <div className="border-t pt-2 mt-2">
+                    <span className="text-sm font-medium text-green-700">Bonuses:</span>
+                  </div>
+                  {data.bonuses.map((b, i) => (
+                    <div key={i} className="flex justify-between text-sm">
+                      <span className="text-muted-foreground pl-2">+ {b.name}</span>
+                      <span className="text-green-600">+{company.currency} {b.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+
               {data.deductions.length > 0 && (
                 <>
                   <div className="border-t pt-2 mt-2">
@@ -222,6 +308,18 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                <span className="text-gray-600">Subtotal:</span>
                <span>{company.currency} {data?.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
             </div>
+            
+            {data && data.bonuses.length > 0 && (
+              <>
+                <div className="text-sm text-green-700 pt-2">Bonuses:</div>
+                {data.bonuses.map((b, i) => (
+                  <div key={i} className="flex justify-between text-sm">
+                    <span className="text-gray-500 pl-2">+ {b.name}</span>
+                    <span className="text-green-600">+{company.currency} {b.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  </div>
+                ))}
+              </>
+            )}
             
             {data && data.deductions.length > 0 && (
               <>
