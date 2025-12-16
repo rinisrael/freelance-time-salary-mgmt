@@ -252,7 +252,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
                       data-testid={`entry-${entry.id}`}
                     >
                        {entry.type === 'regular' ? '' : <span className="text-[10px] font-bold text-amber-600 mr-1 uppercase">{entry.type.charAt(0)}</span>}
-                       {entry.notes || 'Worked'}
+                       {entry.notes || (entry.type === 'vacation-leave' || entry.type === 'sick-leave' ? 'Leave' : 'Worked')}
                     </div>
                   ))}
                 </div>
