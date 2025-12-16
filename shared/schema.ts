@@ -38,6 +38,7 @@ export const companies = pgTable("companies", {
   withholdingTaxEnabled: boolean("withholding_tax_enabled").notNull().default(false),
   thirteenthMonthEnabled: boolean("thirteenth_month_enabled").notNull().default(false),
   fourteenthMonthEnabled: boolean("fourteenth_month_enabled").notNull().default(false),
+  bonusPercentage: decimal("bonus_percentage", { precision: 5, scale: 2 }).notNull().default("100.00"),
   bonusStartDate: text("bonus_start_date"),
   bonusMonthlyOverride: decimal("bonus_monthly_override", { precision: 10, scale: 2 }),
   archived: boolean("archived").notNull().default(false),

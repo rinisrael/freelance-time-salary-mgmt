@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay } from "date-fns";
 import type { Company, TimeEntry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Calendar as CalendarIcon, List, Plus, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
-import { useTimeEntries } from "@/hooks/use-time-entries";
+import { Calendar as CalendarIcon, List, Plus, ChevronLeft, ChevronRight, Pencil, Download, Upload } from "lucide-react";
+import { useTimeEntries, useCreateTimeEntry } from "@/hooks/use-time-entries";
+import { useToast } from "@/hooks/use-toast";
+import * as XLSX from "xlsx";
 
 import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
 
@@ -14,13 +16,105 @@ interface TimesheetViewProps {
 
 export function TimesheetView({ company }: TimesheetViewProps) {
   const { data: allEntries = [] } = useTimeEntries();
+  const createEntryMutation = useCreateTimeEntry();
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TimeEntry | undefined>(undefined);
+  const [isImporting, setIsImporting] = useState(false);
 
   const companyEntries = allEntries.filter(e => e.companyId === company.id);
+
+  const handleExportExcel = () => {
+    const monthEntries = companyEntries
+      .filter(e => isSameMonth(new Date(e.date), currentMonth))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    const exportData = monthEntries.map(entry => ({
+      Date: format(new Date(entry.date), 'yyyy-MM-dd'),
+      Type: entry.type,
+      Hours: parseFloat(entry.hours.toString()),
+      Rate: parseFloat(entry.rate.toString()),
+      Amount: parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()),
+      Notes: entry.notes || '',
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Timesheet");
+    
+    const colWidths = [{ wch: 12 }, { wch: 20 }, { wch: 8 }, { wch: 12 }, { wch: 15 }, { wch: 30 }];
+    ws['!cols'] = colWidths;
+
+    XLSX.writeFile(wb, `${company.name}_Timesheet_${format(currentMonth, 'yyyy-MM')}.xlsx`);
+    
+    toast({
+      title: "Export Successful",
+      description: `Exported ${exportData.length} entries to Excel`,
+    });
+  };
+
+  const handleImportExcel = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsImporting(true);
+    const reader = new FileReader();
+    
+    reader.onload = async (e) => {
+      try {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet) as any[];
+
+        let importCount = 0;
+        for (const row of jsonData) {
+          const date = row.Date || row.date;
+          const type = row.Type || row.type || 'regular';
+          const hours = parseFloat(row.Hours || row.hours || '0');
+          const rate = parseFloat(row.Rate || row.rate || company.hourlyRate || '0');
+          const notes = row.Notes || row.notes || '';
+
+          if (date && hours > 0) {
+            await createEntryMutation.mutateAsync({
+              companyId: company.id,
+              date: typeof date === 'number' 
+                ? format(new Date((date - 25569) * 86400 * 1000), 'yyyy-MM-dd')
+                : date,
+              hours: hours.toString(),
+              rate: rate.toString(),
+              type: type,
+              notes: notes,
+            });
+            importCount++;
+          }
+        }
+
+        toast({
+          title: "Import Successful",
+          description: `Imported ${importCount} time entries`,
+        });
+      } catch (error) {
+        toast({
+          title: "Import Failed",
+          description: "Please check your Excel file format",
+          variant: "destructive",
+        });
+      } finally {
+        setIsImporting(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      }
+    };
+
+    reader.readAsArrayBuffer(file);
+  };
 
   const days = eachDayOfInterval({
     start: startOfMonth(currentMonth),
@@ -64,25 +158,56 @@ export function TimesheetView({ company }: TimesheetViewProps) {
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-        <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
-          <Button 
-            variant={viewMode === 'calendar' ? 'secondary' : 'ghost'} 
-            size="sm"
-            onClick={() => setViewMode('calendar')}
-            data-testid="button-view-calendar"
-          >
-            <CalendarIcon className="h-4 w-4 mr-2" />
-            Calendar
-          </Button>
-          <Button 
-            variant={viewMode === 'list' ? 'secondary' : 'ghost'} 
-            size="sm"
-            onClick={() => setViewMode('list')}
-            data-testid="button-view-list"
-          >
-            <List className="h-4 w-4 mr-2" />
-            List
-          </Button>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
+            <Button 
+              variant={viewMode === 'calendar' ? 'secondary' : 'ghost'} 
+              size="sm"
+              onClick={() => setViewMode('calendar')}
+              data-testid="button-view-calendar"
+            >
+              <CalendarIcon className="h-4 w-4 mr-2" />
+              Calendar
+            </Button>
+            <Button 
+              variant={viewMode === 'list' ? 'secondary' : 'ghost'} 
+              size="sm"
+              onClick={() => setViewMode('list')}
+              data-testid="button-view-list"
+            >
+              <List className="h-4 w-4 mr-2" />
+              List
+            </Button>
+          </div>
+          
+          <div className="flex items-center gap-1">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={handleExportExcel}
+              data-testid="button-export-excel"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </Button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleImportExcel}
+              accept=".xlsx,.xls"
+              className="hidden"
+            />
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isImporting}
+              data-testid="button-import-excel"
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              {isImporting ? 'Importing...' : 'Import'}
+            </Button>
+          </div>
         </div>
       </div>
 

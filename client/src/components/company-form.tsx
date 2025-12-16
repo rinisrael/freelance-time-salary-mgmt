@@ -66,6 +66,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
       withholdingTaxEnabled: initialData?.withholdingTaxEnabled ?? false,
       thirteenthMonthEnabled: initialData?.thirteenthMonthEnabled ?? false,
       fourteenthMonthEnabled: initialData?.fourteenthMonthEnabled ?? false,
+      bonusPercentage: initialData?.bonusPercentage || "100.00",
       bonusStartDate: initialData?.bonusStartDate || null,
       bonusMonthlyOverride: initialData?.bonusMonthlyOverride || null,
     },
@@ -597,46 +598,73 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="thirteenthMonthEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white">
+                          <div className="space-y-0.5">
+                            <FormLabel>13th Month Pay</FormLabel>
+                            <FormDescription className="text-xs">
+                              Standard year-end bonus
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-thirteenth-month"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="fourteenthMonthEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white">
+                          <div className="space-y-0.5">
+                            <FormLabel>14th Month Pay</FormLabel>
+                            <FormDescription className="text-xs">
+                              Additional bonus (if applicable)
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-fourteenth-month"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  
                   <FormField
                     control={form.control}
-                    name="thirteenthMonthEnabled"
+                    name="bonusPercentage"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white">
-                        <div className="space-y-0.5">
-                          <FormLabel>13th Month Pay</FormLabel>
-                          <FormDescription className="text-xs">
-                            Standard year-end bonus
-                          </FormDescription>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            data-testid="switch-thirteenth-month"
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="fourteenthMonthEnabled"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white">
-                        <div className="space-y-0.5">
-                          <FormLabel>14th Month Pay</FormLabel>
-                          <FormDescription className="text-xs">
-                            Additional bonus (if applicable)
-                          </FormDescription>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            data-testid="switch-fourteenth-month"
-                          />
-                        </FormControl>
+                      <FormItem>
+                        <FormLabel>Bonus Percentage</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value?.toString()}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-bonus-percentage">
+                              <SelectValue placeholder="Select percentage" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="100.00">100% (Full Bonus)</SelectItem>
+                            <SelectItem value="50.00">50% (Half Bonus)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription className="text-xs">
+                          Choose if you receive full or half bonus pay
+                        </FormDescription>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />

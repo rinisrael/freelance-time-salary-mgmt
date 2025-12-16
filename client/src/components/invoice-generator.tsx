@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Calendar as CalendarIcon, Download, FileText, Gift } from "lucide-react";
 import { useTimeEntries } from "@/hooks/use-time-entries";
+import { formatNumber } from "@/lib/utils";
 
 const calculateBIRWithholdingTax = (monthlyTaxableIncome: number): number => {
   if (monthlyTaxableIncome <= 20833) {
@@ -119,11 +120,16 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
       }
     }
     
+    // Apply bonus percentage (100% or 50%)
+    const bonusPercentage = parseFloat(company.bonusPercentage?.toString() || "100") / 100;
+    const adjustedBonus = monthlyBonus * bonusPercentage;
+    const percentageLabel = bonusPercentage < 1 ? ` (${bonusPercentage * 100}%)` : "";
+    
     if (include13thMonth && company.thirteenthMonthEnabled) {
-      bonuses.push({ name: "13th Month Pay", amount: monthlyBonus });
+      bonuses.push({ name: `13th Month Pay${percentageLabel}`, amount: adjustedBonus });
     }
     if (include14thMonth && company.fourteenthMonthEnabled) {
-      bonuses.push({ name: "14th Month Pay", amount: monthlyBonus });
+      bonuses.push({ name: `14th Month Pay${percentageLabel}`, amount: adjustedBonus });
     }
     
     return bonuses;
@@ -249,7 +255,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Gross Amount</span>
-                <span className="font-bold">{company.currency} {data.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="font-bold">{company.currency} {formatNumber(data.totalAmount)}</span>
               </div>
               
               {data.bonuses.length > 0 && (
@@ -260,7 +266,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                   {data.bonuses.map((b, i) => (
                     <div key={i} className="flex justify-between text-sm">
                       <span className="text-muted-foreground pl-2">+ {b.name}</span>
-                      <span className="text-green-600">+{company.currency} {b.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      <span className="text-green-600">+{company.currency} {formatNumber(b.amount)}</span>
                     </div>
                   ))}
                 </>
@@ -274,19 +280,19 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                   {data.deductions.map((d, i) => (
                     <div key={i} className="flex justify-between text-sm">
                       <span className="text-muted-foreground pl-2">- {d.name}</span>
-                      <span className="text-red-600">-{company.currency} {d.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      <span className="text-red-600">-{company.currency} {formatNumber(d.amount)}</span>
                     </div>
                   ))}
                   <div className="flex justify-between text-sm border-t pt-2">
                     <span className="text-muted-foreground font-medium">Total Deductions</span>
-                    <span className="text-red-600 font-medium">-{company.currency} {data.totalDeductions.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span className="text-red-600 font-medium">-{company.currency} {formatNumber(data.totalDeductions)}</span>
                   </div>
                 </>
               )}
               
               <div className="flex justify-between border-t pt-2 mt-2">
                 <span className="text-muted-foreground font-semibold">Net Amount</span>
-                <span className="font-bold text-primary text-lg">{company.currency} {data.netAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="font-bold text-primary text-lg">{company.currency} {formatNumber(data.netAmount)}</span>
               </div>
               
               <div className="pt-4">
@@ -342,9 +348,9 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                            {format(new Date(entry.date), 'MMM d')} - {entry.type} {entry.notes ? `(${entry.notes})` : ''}
                         </td>
                         <td className="text-right py-2 text-gray-600">{entry.hours}</td>
-                        <td className="text-right py-2 text-gray-600">{parseFloat(entry.rate.toString()).toLocaleString()}</td>
+                        <td className="text-right py-2 text-gray-600">{formatNumber(parseFloat(entry.rate.toString()))}</td>
                         <td className="text-right py-2 text-gray-600">
-                           {(parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString())).toLocaleString()}
+                           {formatNumber(parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()))}
                         </td>
                      </tr>
                   ))
@@ -357,7 +363,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
          <div className="border-t border-gray-200 pt-4 space-y-2">
             <div className="flex justify-between">
                <span className="text-gray-600">Subtotal:</span>
-               <span>{company.currency} {data?.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+               <span>{company.currency} {data ? formatNumber(data.totalAmount) : '0.00'}</span>
             </div>
             
             {data && data.bonuses.length > 0 && (
@@ -366,7 +372,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                 {data.bonuses.map((b, i) => (
                   <div key={i} className="flex justify-between text-sm">
                     <span className="text-gray-500 pl-2">+ {b.name}</span>
-                    <span className="text-green-600">+{company.currency} {b.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                    <span className="text-green-600">+{company.currency} {formatNumber(b.amount)}</span>
                   </div>
                 ))}
               </>
@@ -378,7 +384,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                 {data.deductions.map((d, i) => (
                   <div key={i} className="flex justify-between text-sm">
                     <span className="text-gray-500 pl-2">- {d.name}</span>
-                    <span className="text-red-600">-{company.currency} {d.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                    <span className="text-red-600">-{company.currency} {formatNumber(d.amount)}</span>
                   </div>
                 ))}
               </>
@@ -386,7 +392,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
             
             <div className="flex justify-between border-t border-gray-300 pt-2 mt-2">
                <span className="text-lg font-bold">Net Total:</span>
-               <span className="text-lg font-bold text-primary">{company.currency} {data?.netAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+               <span className="text-lg font-bold text-primary">{company.currency} {data ? formatNumber(data.netAmount) : '0.00'}</span>
             </div>
          </div>
       </div>
