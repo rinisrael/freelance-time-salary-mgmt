@@ -22,7 +22,7 @@ import {
 import { useLocation, Link } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import logo from "@assets/generated_images/minimalist_abstract_geometric_logo_for_finance_app.png";
+const logo = "/logo.svg";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { CompanyForm } from "@/components/company-form";
 import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";

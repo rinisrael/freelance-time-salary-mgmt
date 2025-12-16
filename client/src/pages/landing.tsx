@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Clock, TrendingUp, Calendar, Shield } from "lucide-react";
+import { TrendingUp, Calendar, Shield } from "lucide-react";
 
 export default function Landing() {
   return (
@@ -7,8 +7,8 @@ export default function Landing() {
       <div className="container mx-auto px-4 py-16">
         <div className="max-w-4xl mx-auto text-center">
           <div className="mb-8">
-            <Clock className="w-16 h-16 mx-auto text-blue-600 mb-4" />
-            <h1 className="text-5xl font-bold mb-4">Freelancer Timesheet</h1>
+            <img src="/logo.svg" alt="FreelanceTime" className="w-20 h-20 mx-auto mb-4" />
+            <h1 className="text-5xl font-bold mb-4">FreelanceTime</h1>
             <p className="text-xl text-gray-600 mb-8">
               Track your time across multiple companies with automatic overtime calculation and leave management
             </p>
