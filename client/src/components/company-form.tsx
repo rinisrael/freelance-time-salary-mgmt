@@ -51,10 +51,22 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
       holidaySpecialOvertimeRate: initialData?.holidaySpecialOvertimeRate || "3.38",
       vacationLeaveCredits: initialData?.vacationLeaveCredits || "0.00",
       sickLeaveCredits: initialData?.sickLeaveCredits || "0.00",
+      deductionsEnabled: initialData?.deductionsEnabled ?? false,
+      hdmfEnabled: initialData?.hdmfEnabled ?? false,
+      hdmfAmount: initialData?.hdmfAmount || "0.00",
+      sssEnabled: initialData?.sssEnabled ?? false,
+      sssAmount: initialData?.sssAmount || "0.00",
+      sssWispEnabled: initialData?.sssWispEnabled ?? false,
+      sssWispAmount: initialData?.sssWispAmount || "0.00",
+      philhealthEnabled: initialData?.philhealthEnabled ?? false,
+      philhealthAmount: initialData?.philhealthAmount || "0.00",
+      retirementEnabled: initialData?.retirementEnabled ?? false,
+      retirementAmount: initialData?.retirementAmount || "0.00",
     },
   });
 
   const overtimeEnabled = form.watch("overtimeEnabled");
+  const deductionsEnabled = form.watch("deductionsEnabled");
   const paymentFrequency = form.watch("paymentFrequency");
   const hourlyRate = form.watch("hourlyRate");
 
@@ -351,6 +363,197 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="deductionsEnabled"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <FormLabel className="text-base">Enable Deductions</FormLabel>
+                    <FormDescription>
+                      Turn on to configure government contribution deductions
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      data-testid="switch-deductions-enabled"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            {deductionsEnabled && (
+              <Card className="border-blue-200 bg-blue-50">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">Government Deductions</CardTitle>
+                  <CardDescription>
+                    Configure fixed amounts for each deduction. These will be subtracted from your invoice totals.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <FormLabel>HDMF (Pag-IBIG)</FormLabel>
+                        <FormField
+                          control={form.control}
+                          name="hdmfEnabled"
+                          render={({ field }) => (
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-hdmf-enabled"
+                            />
+                          )}
+                        />
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="hdmfAmount"
+                        render={({ field }) => (
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                            disabled={!form.watch("hdmfEnabled")}
+                            data-testid="input-hdmf-amount" 
+                            {...field} 
+                          />
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <FormLabel>SSS</FormLabel>
+                        <FormField
+                          control={form.control}
+                          name="sssEnabled"
+                          render={({ field }) => (
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-sss-enabled"
+                            />
+                          )}
+                        />
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="sssAmount"
+                        render={({ field }) => (
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                            disabled={!form.watch("sssEnabled")}
+                            data-testid="input-sss-amount" 
+                            {...field} 
+                          />
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <FormLabel>SSS WISP</FormLabel>
+                        <FormField
+                          control={form.control}
+                          name="sssWispEnabled"
+                          render={({ field }) => (
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-sss-wisp-enabled"
+                            />
+                          )}
+                        />
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="sssWispAmount"
+                        render={({ field }) => (
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                            disabled={!form.watch("sssWispEnabled")}
+                            data-testid="input-sss-wisp-amount" 
+                            {...field} 
+                          />
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <FormLabel>PhilHealth</FormLabel>
+                        <FormField
+                          control={form.control}
+                          name="philhealthEnabled"
+                          render={({ field }) => (
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-philhealth-enabled"
+                            />
+                          )}
+                        />
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="philhealthAmount"
+                        render={({ field }) => (
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                            disabled={!form.watch("philhealthEnabled")}
+                            data-testid="input-philhealth-amount" 
+                            {...field} 
+                          />
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <FormLabel>Retirement</FormLabel>
+                        <FormField
+                          control={form.control}
+                          name="retirementEnabled"
+                          render={({ field }) => (
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-retirement-enabled"
+                            />
+                          )}
+                        />
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="retirementAmount"
+                        render={({ field }) => (
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                            disabled={!form.watch("retirementEnabled")}
+                            data-testid="input-retirement-amount" 
+                            {...field} 
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {initialData && (
               <Card className="border-orange-200 bg-orange-50">
