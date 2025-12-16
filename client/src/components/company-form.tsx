@@ -20,7 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarIcon, RefreshCw, Calculator } from "lucide-react";
+import { Calendar as CalendarIcon, RefreshCw, Calculator, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRecalculateRates } from "@/hooks/use-companies";
 
@@ -69,8 +69,30 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
       bonusPayoutFrequency: initialData?.bonusPayoutFrequency || "yearly",
       bonusStartDate: initialData?.bonusStartDate || null,
       bonusMonthlyOverride: initialData?.bonusMonthlyOverride || null,
+      bonusMonthlyHours: initialData?.bonusMonthlyHours || null,
     },
   });
+
+  const [monthlyHoursOverrides, setMonthlyHoursOverrides] = useState<Record<string, string>>(() => {
+    try {
+      return initialData?.bonusMonthlyHours ? JSON.parse(initialData.bonusMonthlyHours) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const updateMonthlyHours = (month: number, hours: string) => {
+    const updated = { ...monthlyHoursOverrides };
+    if (hours && parseFloat(hours) > 0) {
+      updated[month.toString()] = hours;
+    } else {
+      delete updated[month.toString()];
+    }
+    setMonthlyHoursOverrides(updated);
+    form.setValue("bonusMonthlyHours", Object.keys(updated).length > 0 ? JSON.stringify(updated) : null);
+  };
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   const overtimeEnabled = form.watch("overtimeEnabled");
   const deductionsEnabled = form.watch("deductionsEnabled");
@@ -743,6 +765,33 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                         </FormItem>
                       )}
                     />
+                  </div>
+                  
+                  <div className="border-t pt-4 mt-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Clock className="h-4 w-4 text-blue-600" />
+                      <span className="text-sm font-medium">Monthly Hours Override</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Override hours for specific months if you didn't log all your time. Leave blank to use logged entries.
+                    </p>
+                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                      {monthNames.map((month, index) => (
+                        <div key={month} className="space-y-1">
+                          <Label className="text-xs text-muted-foreground">{month}</Label>
+                          <Input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            placeholder="hrs"
+                            className="h-8 text-sm"
+                            value={monthlyHoursOverrides[(index + 1).toString()] || ""}
+                            onChange={(e) => updateMonthlyHours(index + 1, e.target.value)}
+                            data-testid={`input-monthly-hours-${index + 1}`}
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </CardContent>

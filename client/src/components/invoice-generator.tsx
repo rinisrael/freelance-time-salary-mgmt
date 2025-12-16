@@ -82,40 +82,76 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
       // Use override value directly
       monthlyBonus = parseFloat(company.bonusMonthlyOverride.toString());
     } else {
-      // Calculate from entries
+      // Calculate from entries and/or monthly hours overrides
       const invoiceYear = dateRange.to;
       const yearStart = startOfYear(invoiceYear);
       const yearEnd = endOfYear(invoiceYear);
+      
+      // Parse monthly hours overrides
+      let monthlyHoursOverrides: Record<string, string> = {};
+      try {
+        if (company.bonusMonthlyHours) {
+          monthlyHoursOverrides = JSON.parse(company.bonusMonthlyHours);
+        }
+      } catch {
+        monthlyHoursOverrides = {};
+      }
+      
+      // Get base hourly rate for calculating override earnings
+      const baseHourlyRate = parseFloat(company.hourlyRate?.toString() || "0");
+      const paymentFrequency = company.paymentFrequency || 'hourly';
+      const regularHours = parseFloat(company.regularHours?.toString() || "8");
+      
+      // Convert to hourly rate based on payment frequency
+      let hourlyRateForCalc = baseHourlyRate;
+      switch (paymentFrequency) {
+        case 'daily': hourlyRateForCalc = baseHourlyRate / regularHours; break;
+        case 'weekly': hourlyRateForCalc = baseHourlyRate / (regularHours * 5); break;
+        case 'bi-weekly': hourlyRateForCalc = baseHourlyRate / (regularHours * 10); break;
+        case 'semi-monthly': hourlyRateForCalc = baseHourlyRate / (regularHours * 10.875); break;
+        case 'monthly': hourlyRateForCalc = baseHourlyRate / (regularHours * 21.75); break;
+      }
       
       // If start date is set, use it to determine the number of months worked
       let monthsWorked = 12;
       if (company.bonusStartDate) {
         const startDate = new Date(company.bonusStartDate);
         if (startDate.getFullYear() === invoiceYear.getFullYear()) {
-          // Started this year, calculate months from start date to year end
           monthsWorked = Math.min(12, differenceInMonths(yearEnd, startDate) + 1);
         }
       }
       
-      const yearlyRegularEntries = allEntries.filter(e => 
-        e.companyId === company.id && 
-        e.type === 'regular' &&
-        isWithinInterval(new Date(e.date), { start: yearStart, end: yearEnd })
-      );
+      // Calculate earnings for each month
+      let totalEarnings = 0;
       
-      // Calculate annual basic salary from regular entries
-      const totalEarnings = yearlyRegularEntries.reduce((acc, entry) => {
-        return acc + (parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()));
-      }, 0);
+      for (let month = 1; month <= 12; month++) {
+        const monthStart = new Date(invoiceYear.getFullYear(), month - 1, 1);
+        const monthEnd = new Date(invoiceYear.getFullYear(), month, 0);
+        
+        // Check if we have an override for this month
+        if (monthlyHoursOverrides[month.toString()]) {
+          const overrideHours = parseFloat(monthlyHoursOverrides[month.toString()]);
+          totalEarnings += overrideHours * hourlyRateForCalc;
+        } else {
+          // Use logged entries for this month
+          const monthEntries = allEntries.filter(e => 
+            e.companyId === company.id && 
+            e.type === 'regular' &&
+            isWithinInterval(new Date(e.date), { start: monthStart, end: monthEnd })
+          );
+          
+          const monthEarnings = monthEntries.reduce((acc, entry) => {
+            return acc + (parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()));
+          }, 0);
+          totalEarnings += monthEarnings;
+        }
+      }
       
       // If we have a start date and limited months, prorate the bonus
       if (monthsWorked < 12 && monthsWorked > 0 && totalEarnings > 0) {
-        // Estimate monthly salary from logged entries
         const estimatedMonthlySalary = totalEarnings / monthsWorked;
-        // Prorate: (monthly salary * months worked) / 12
         monthlyBonus = (estimatedMonthlySalary * monthsWorked) / 12;
       } else {
-        // Full year: 13th/14th month = annual basic salary / 12
         monthlyBonus = totalEarnings / 12;
       }
     }

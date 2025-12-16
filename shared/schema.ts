@@ -41,6 +41,7 @@ export const companies = pgTable("companies", {
   bonusPayoutFrequency: text("bonus_payout_frequency").notNull().default("yearly"),
   bonusStartDate: text("bonus_start_date"),
   bonusMonthlyOverride: decimal("bonus_monthly_override", { precision: 10, scale: 2 }),
+  bonusMonthlyHours: text("bonus_monthly_hours"),
   archived: boolean("archived").notNull().default(false),
 });
 
