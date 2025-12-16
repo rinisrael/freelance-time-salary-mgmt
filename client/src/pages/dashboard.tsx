@@ -2,9 +2,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCompanies } from "@/hooks/use-companies";
 import { useTimeEntries } from "@/hooks/use-time-entries";
 import Layout from "@/components/layout";
-import { format } from "date-fns";
+import { format, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
-import { CreditCard, Clock, TrendingUp, Calendar as CalendarIcon } from "lucide-react";
+import { CreditCard, Clock, TrendingUp, Calendar as CalendarIcon, Wallet } from "lucide-react";
 
 export default function DashboardPage() {
   const { data: companies = [], isLoading: loadingCompanies } = useCompanies();
@@ -35,6 +35,38 @@ export default function DashboardPage() {
     return acc + (parseFloat(entry.hours) * parseFloat(entry.rate));
   }, 0);
 
+  // Calculate current month's net salary
+  const now = new Date();
+  const monthStart = startOfMonth(now);
+  const monthEnd = endOfMonth(now);
+  
+  const monthlyData = activeCompanies.map(company => {
+    const monthEntries = entries.filter(e => 
+      e.companyId === company.id && 
+      isWithinInterval(new Date(e.date), { start: monthStart, end: monthEnd })
+    );
+    
+    const grossEarnings = monthEntries.reduce((acc, e) => 
+      acc + (parseFloat(e.hours) * parseFloat(e.rate)), 0
+    );
+    
+    // Calculate deductions if enabled
+    let totalDeductions = 0;
+    if (company.deductionsEnabled) {
+      if (company.hdmfEnabled) totalDeductions += parseFloat(company.hdmfAmount?.toString() || "0");
+      if (company.sssEnabled) totalDeductions += parseFloat(company.sssAmount?.toString() || "0");
+      if (company.sssWispEnabled) totalDeductions += parseFloat(company.sssWispAmount?.toString() || "0");
+      if (company.philhealthEnabled) totalDeductions += parseFloat(company.philhealthAmount?.toString() || "0");
+      if (company.retirementEnabled) totalDeductions += parseFloat(company.retirementAmount?.toString() || "0");
+    }
+    
+    return { grossEarnings, totalDeductions, netEarnings: grossEarnings - totalDeductions };
+  });
+  
+  const monthlyGross = monthlyData.reduce((acc, d) => acc + d.grossEarnings, 0);
+  const monthlyDeductions = monthlyData.reduce((acc, d) => acc + d.totalDeductions, 0);
+  const monthlyNet = monthlyData.reduce((acc, d) => acc + d.netEarnings, 0);
+
   // Simple chart data placeholder
   const chartData = [
     { name: 'Jan', total: Math.floor(totalEarnings * 0.8) },
@@ -55,6 +87,29 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        <Card className="bg-gradient-to-r from-primary/10 to-primary/5 border-primary/20">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-lg font-semibold">Net Salary This Month</CardTitle>
+            <Wallet className="h-5 w-5 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-primary" data-testid="text-monthly-net">
+              ₱{monthlyNet.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </div>
+            <div className="flex gap-4 mt-2 text-sm">
+              <span className="text-muted-foreground">
+                Gross: ₱{monthlyGross.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </span>
+              {monthlyDeductions > 0 && (
+                <span className="text-red-600">
+                  Deductions: -₱{monthlyDeductions.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">{format(now, 'MMMM yyyy')}</p>
+          </CardContent>
+        </Card>
+
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -63,7 +118,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-total-revenue">
-                ${totalEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ₱{totalEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
               <p className="text-xs text-muted-foreground">All-time earnings</p>
             </CardContent>
