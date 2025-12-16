@@ -78,7 +78,7 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
   const calculateRate = (entryType: string) => {
     if (!selectedCompany) return 0;
     
-    const baseRate = 20;
+    const baseRate = Number(selectedCompany.hourlyRate) || 0;
     
     switch (entryType) {
       case 'regular':
@@ -95,7 +95,7 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
         return baseRate * Number(selectedCompany.holidaySpecialOvertimeRate);
       case 'vacation-leave':
       case 'sick-leave':
-        return 0;
+        return baseRate;
       default:
         return baseRate;
     }
