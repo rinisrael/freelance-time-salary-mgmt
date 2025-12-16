@@ -222,11 +222,10 @@ export function TimesheetView({ company }: TimesheetViewProps) {
   const workdaysInMonth = days.filter(day => companyWorkdays.includes(getDay(day)));
   const workdayCount = workdaysInMonth.length;
 
-  // Calculate distributed override hours per workday
-  const overrideHours = getCurrentMonthOverride();
-  const distributedHoursPerDay = overrideHours && workdayCount > 0 
-    ? parseFloat(overrideHours) / workdayCount 
-    : 0;
+  // Override is now "hours per workday" - each workday gets this amount
+  const overrideHoursPerDay = getCurrentMonthOverride();
+  const hoursPerWorkday = overrideHoursPerDay ? parseFloat(overrideHoursPerDay) : 0;
+  const totalOverrideHours = hoursPerWorkday * workdayCount;
 
   // Check if a day is a workday for this company
   const isWorkday = (day: Date) => companyWorkdays.includes(getDay(day));
@@ -332,11 +331,11 @@ export function TimesheetView({ company }: TimesheetViewProps) {
               </span>
               {getCurrentMonthOverride() && (
                 <span className="text-orange-700 font-medium">
-                  Override: {parseFloat(getCurrentMonthOverride()).toFixed(1)}h ({workdayCount} workdays × {distributedHoursPerDay.toFixed(1)}h)
+                  Override: {hoursPerWorkday.toFixed(1)}h/day × {workdayCount} days = {totalOverrideHours.toFixed(1)}h
                 </span>
               )}
               <span className="text-blue-900 font-bold border-l pl-4 border-blue-300">
-                Total: {getCurrentMonthOverride() ? parseFloat(getCurrentMonthOverride()).toFixed(1) : loggedHours.toFixed(1)}h
+                Total: {getCurrentMonthOverride() ? totalOverrideHours.toFixed(1) : loggedHours.toFixed(1)}h
               </span>
             </div>
           </div>
@@ -346,11 +345,11 @@ export function TimesheetView({ company }: TimesheetViewProps) {
             type="number"
             step="0.5"
             min="0"
-            placeholder="Override hrs"
-            className="h-8 w-28 text-sm"
+            placeholder="Hrs/day"
+            className="h-8 w-20 text-sm"
             value={monthlyOverrideInput}
             onChange={(e) => setMonthlyOverrideInput(e.target.value)}
-            data-testid="input-monthly-override-quick"
+            data-testid="input-workday-hours-override"
           />
           <Button 
             size="sm" 
@@ -384,7 +383,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
             <AlertDialogTitle>Override Logged Hours?</AlertDialogTitle>
             <AlertDialogDescription>
               You have {loggedHours.toFixed(1)} hours already logged for {format(currentMonth, 'MMMM yyyy')}. 
-              Setting an override of {pendingOverrideHours} hours will replace the logged hours for bonus calculation purposes.
+              Setting {pendingOverrideHours} hours per workday ({workdayCount} workdays = {(parseFloat(pendingOverrideHours || "0") * workdayCount).toFixed(1)}h total) will replace logged hours for bonus calculation.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -410,7 +409,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
             const totalHours = dayEntries.reduce((acc, e) => acc + parseFloat(e.hours.toString()), 0);
             const holiday = getHoliday(day);
             const dayIsWorkday = isWorkday(day);
-            const showDistributedHours = overrideHours && dayIsWorkday && distributedHoursPerDay > 0;
+            const showDistributedHours = overrideHoursPerDay && dayIsWorkday && hoursPerWorkday > 0;
             
             return (
               <div 
@@ -425,8 +424,8 @@ export function TimesheetView({ company }: TimesheetViewProps) {
                   </span>
                   <div className="flex flex-col items-end gap-0.5">
                     {showDistributedHours && (
-                      <span className="text-[10px] font-medium text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded" title="Override distributed">
-                        {distributedHoursPerDay.toFixed(1)}h
+                      <span className="text-[10px] font-medium text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded" title="Override hours per workday">
+                        {hoursPerWorkday.toFixed(1)}h
                       </span>
                     )}
                     {totalHours > 0 && (
