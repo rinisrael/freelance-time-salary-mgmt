@@ -579,12 +579,13 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                           {effectiveDate ? format(effectiveDate, "PPP") : "Pick an effective date"}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
+                      <PopoverContent className="w-auto min-w-[320px] p-0" align="center" sideOffset={4}>
                         <Calendar
                           mode="single"
                           selected={effectiveDate}
                           onSelect={setEffectiveDate}
                           initialFocus
+                          className="[--cell-size:2.75rem] sm:[--cell-size:3rem] p-4"
                         />
                       </PopoverContent>
                     </Popover>
