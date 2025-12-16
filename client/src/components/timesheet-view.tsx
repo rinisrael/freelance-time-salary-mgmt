@@ -1,12 +1,24 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay } from "date-fns";
 import type { Company, TimeEntry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Calendar as CalendarIcon, List, Plus, ChevronLeft, ChevronRight, Pencil, Download, Upload } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Calendar as CalendarIcon, List, Plus, ChevronLeft, ChevronRight, Pencil, Download, Upload, Clock } from "lucide-react";
 import { useTimeEntries, useCreateTimeEntry } from "@/hooks/use-time-entries";
+import { useUpdateCompany } from "@/hooks/use-companies";
 import { useToast } from "@/hooks/use-toast";
 import { getHoliday } from "@/lib/holidays";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import * as XLSX from "xlsx";
 
 import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
@@ -18,6 +30,7 @@ interface TimesheetViewProps {
 export function TimesheetView({ company }: TimesheetViewProps) {
   const { data: allEntries = [] } = useTimeEntries();
   const createEntryMutation = useCreateTimeEntry();
+  const updateCompanyMutation = useUpdateCompany();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
@@ -26,8 +39,82 @@ export function TimesheetView({ company }: TimesheetViewProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TimeEntry | undefined>(undefined);
   const [isImporting, setIsImporting] = useState(false);
+  const [showOverrideConfirm, setShowOverrideConfirm] = useState(false);
+  const [pendingOverrideHours, setPendingOverrideHours] = useState<string>("");
 
   const companyEntries = allEntries.filter(e => e.companyId === company.id);
+
+  // Get current month's override hours
+  const getCurrentMonthOverride = () => {
+    try {
+      const overrides = company.bonusMonthlyHours ? JSON.parse(company.bonusMonthlyHours) : {};
+      const monthKey = (currentMonth.getMonth() + 1).toString();
+      return overrides[monthKey] || "";
+    } catch {
+      return "";
+    }
+  };
+
+  const [monthlyOverrideInput, setMonthlyOverrideInput] = useState(getCurrentMonthOverride());
+
+  // Update input when month changes
+  useEffect(() => {
+    setMonthlyOverrideInput(getCurrentMonthOverride());
+  }, [currentMonth, company.bonusMonthlyHours]);
+
+  // Check if current month has logged entries
+  const currentMonthEntries = companyEntries.filter(e => 
+    isSameMonth(new Date(e.date), currentMonth) && e.type === 'regular'
+  );
+  const hasLoggedEntries = currentMonthEntries.length > 0;
+  const loggedHours = currentMonthEntries.reduce((acc, e) => acc + parseFloat(e.hours.toString()), 0);
+
+  const handleOverrideSubmit = () => {
+    if (hasLoggedEntries && monthlyOverrideInput && parseFloat(monthlyOverrideInput) > 0) {
+      setPendingOverrideHours(monthlyOverrideInput);
+      setShowOverrideConfirm(true);
+    } else {
+      saveOverride(monthlyOverrideInput);
+    }
+  };
+
+  const saveOverride = (hours: string) => {
+    try {
+      const overrides = company.bonusMonthlyHours ? JSON.parse(company.bonusMonthlyHours) : {};
+      const monthKey = (currentMonth.getMonth() + 1).toString();
+      
+      if (hours && parseFloat(hours) > 0) {
+        overrides[monthKey] = hours;
+      } else {
+        delete overrides[monthKey];
+      }
+      
+      const newOverrides = Object.keys(overrides).length > 0 ? JSON.stringify(overrides) : null;
+      
+      updateCompanyMutation.mutate({
+        id: company.id,
+        company: { bonusMonthlyHours: newOverrides }
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save override hours",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleConfirmOverride = () => {
+    saveOverride(pendingOverrideHours);
+    setShowOverrideConfirm(false);
+    setPendingOverrideHours("");
+  };
+
+  const handleKeepLogged = () => {
+    setMonthlyOverrideInput("");
+    setShowOverrideConfirm(false);
+    setPendingOverrideHours("");
+  };
 
   const handleExportExcel = () => {
     const monthEntries = companyEntries
@@ -211,6 +298,72 @@ export function TimesheetView({ company }: TimesheetViewProps) {
           </div>
         </div>
       </div>
+
+      {/* Monthly Hours Override */}
+      <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+        <Clock className="h-4 w-4 text-blue-600 flex-shrink-0" />
+        <div className="flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-medium text-blue-900">Monthly Hours Override:</span>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                step="0.5"
+                min="0"
+                placeholder="Enter hours"
+                className="h-8 w-28 text-sm"
+                value={monthlyOverrideInput}
+                onChange={(e) => setMonthlyOverrideInput(e.target.value)}
+                data-testid="input-monthly-override-quick"
+              />
+              <Button 
+                size="sm" 
+                variant="secondary"
+                onClick={handleOverrideSubmit}
+                disabled={updateCompanyMutation.isPending}
+                data-testid="button-save-monthly-override"
+              >
+                {updateCompanyMutation.isPending ? 'Saving...' : 'Save'}
+              </Button>
+              {monthlyOverrideInput && (
+                <Button 
+                  size="sm" 
+                  variant="ghost"
+                  onClick={() => {
+                    setMonthlyOverrideInput("");
+                    saveOverride("");
+                  }}
+                  data-testid="button-clear-monthly-override"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+          </div>
+          {hasLoggedEntries && (
+            <p className="text-xs text-blue-700 mt-1">
+              You have {loggedHours.toFixed(1)} logged hours this month. Override will replace logged hours for bonus calculation.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={showOverrideConfirm} onOpenChange={setShowOverrideConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Override Logged Hours?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You have {loggedHours.toFixed(1)} hours already logged for {format(currentMonth, 'MMMM yyyy')}. 
+              Setting an override of {pendingOverrideHours} hours will replace the logged hours for bonus calculation purposes.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleKeepLogged}>Keep Logged Hours</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmOverride}>Use Override</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {viewMode === 'calendar' ? (
         <div className="grid grid-cols-7 gap-px bg-muted rounded-lg overflow-hidden border shadow-sm">
