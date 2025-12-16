@@ -1,37 +1,41 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useApp } from "@/lib/store";
+import { useCompanies } from "@/hooks/use-companies";
+import { useTimeEntries } from "@/hooks/use-time-entries";
 import Layout from "@/components/layout";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from "date-fns";
+import { format } from "date-fns";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { CreditCard, Clock, TrendingUp, Calendar as CalendarIcon } from "lucide-react";
 
 export default function DashboardPage() {
-  const { companies, entries, settings } = useApp();
+  const { data: companies = [], isLoading: loadingCompanies } = useCompanies();
+  const { data: entries = [], isLoading: loadingEntries } = useTimeEntries();
+
+  if (loadingCompanies || loadingEntries) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading...</p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  // Filter active companies
+  const activeCompanies = companies.filter(c => !c.archived);
 
   // Calculate stats
   const totalEntries = entries.length;
-  const totalHours = entries.reduce((acc, entry) => acc + entry.hours, 0);
+  const totalHours = entries.reduce((acc, entry) => acc + parseFloat(entry.hours), 0);
   
-  // Mock earnings calculation (simplified)
+  // Calculate earnings (hours × rate)
   const totalEarnings = entries.reduce((acc, entry) => {
-    const company = companies.find(c => c.id === entry.companyId);
-    if (!company) return acc;
-    
-    let rate = company.salary; // Assuming hourly for simplicity in this aggregate view
-    if (company.frequency !== 'weekly' && company.frequency !== 'bi-weekly') {
-       // Rough estimation for monthly salary to hourly for stats
-       rate = company.salary / 160; 
-    }
-
-    let multiplier = 1;
-    if (entry.type === 'overtime') multiplier = company.overtimeRate;
-    if (entry.type === 'holiday-regular') multiplier = company.holidayRates.regular;
-    if (entry.type === 'holiday-special') multiplier = company.holidayRates.special;
-
-    return acc + (entry.hours * rate * multiplier);
+    return acc + (parseFloat(entry.hours) * parseFloat(entry.rate));
   }, 0);
 
-  // Prepare chart data (Last 6 months)
+  // Simple chart data placeholder
   const chartData = [
     { name: 'Jan', total: Math.floor(totalEarnings * 0.8) },
     { name: 'Feb', total: Math.floor(totalEarnings * 0.9) },
@@ -58,8 +62,10 @@ export default function DashboardPage() {
               <CreditCard className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{settings.currency} {totalEarnings.toLocaleString()}</div>
-              <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+              <div className="text-2xl font-bold" data-testid="text-total-revenue">
+                ${totalEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+              <p className="text-xs text-muted-foreground">All-time earnings</p>
             </CardContent>
           </Card>
           <Card>
@@ -68,8 +74,8 @@ export default function DashboardPage() {
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalHours}h</div>
-              <p className="text-xs text-muted-foreground">+12% from last month</p>
+              <div className="text-2xl font-bold" data-testid="text-total-hours">{totalHours.toFixed(1)}h</div>
+              <p className="text-xs text-muted-foreground">Total tracked time</p>
             </CardContent>
           </Card>
           <Card>
@@ -78,17 +84,17 @@ export default function DashboardPage() {
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{companies.length}</div>
+              <div className="text-2xl font-bold" data-testid="text-active-companies">{activeCompanies.length}</div>
               <p className="text-xs text-muted-foreground">Currently active</p>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Entries This Month</CardTitle>
+              <CardTitle className="text-sm font-medium">Total Entries</CardTitle>
               <CalendarIcon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalEntries}</div>
+              <div className="text-2xl font-bold" data-testid="text-total-entries">{totalEntries}</div>
               <p className="text-xs text-muted-foreground">Across all clients</p>
             </CardContent>
           </Card>
@@ -123,38 +129,44 @@ export default function DashboardPage() {
                   <Bar
                     dataKey="total"
                     fill="hsl(var(--primary))"
-                    radius={[4, 4, 0, 0]}
+                    radius={[8, 8, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
-          
+
           <Card className="col-span-3">
             <CardHeader>
-              <CardTitle>Recent Activity</CardTitle>
+              <CardTitle>Recent Companies</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-8">
-                {entries.slice(0, 5).map((entry) => {
-                  const company = companies.find(c => c.id === entry.companyId);
-                  return (
-                    <div key={entry.id} className="flex items-center">
-                      <div className={`h-9 w-9 rounded-full flex items-center justify-center border border-border ${company?.color?.replace('bg-', 'text-') || 'text-primary'}`}>
-                        <Clock className="h-4 w-4" />
+              <div className="space-y-4">
+                {activeCompanies.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">
+                    No companies yet. Add one to get started!
+                  </p>
+                ) : (
+                  activeCompanies.slice(0, 5).map((company) => {
+                    const companyEntries = entries.filter(e => e.companyId === company.id);
+                    const companyHours = companyEntries.reduce((acc, e) => acc + parseFloat(e.hours), 0);
+                    const companyEarnings = companyEntries.reduce((acc, e) => acc + parseFloat(e.hours) * parseFloat(e.rate), 0);
+
+                    return (
+                      <div key={company.id} className="flex items-center">
+                        <div className="flex-1 space-y-1">
+                          <p className="text-sm font-medium leading-none">{company.name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {companyHours.toFixed(1)}h logged
+                          </p>
+                        </div>
+                        <div className="text-sm font-medium">
+                          ${companyEarnings.toFixed(2)}
+                        </div>
                       </div>
-                      <div className="ml-4 space-y-1">
-                        <p className="text-sm font-medium leading-none">{company?.name || 'Unknown'}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {format(new Date(entry.date), 'MMM d')} • {entry.hours}h • {entry.type}
-                        </p>
-                      </div>
-                      <div className="ml-auto font-medium">
-                        +{entry.hours}h
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </CardContent>
           </Card>

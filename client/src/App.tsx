@@ -3,22 +3,49 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AppProvider, useApp } from "@/lib/store";
+import { useAuth } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
-import LoginPage from "@/pages/login";
+import Landing from "@/pages/landing";
 import DashboardPage from "@/pages/dashboard";
 import CompanyPage from "@/pages/company";
 import SettingsPage from "@/pages/settings";
 
 function ProtectedRoute({ component: Component, ...rest }: any) {
-  const { user } = useApp();
-  return user ? <Component {...rest} /> : <Redirect to="/login" />;
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return isAuthenticated ? <Component {...rest} /> : <Redirect to="/" />;
 }
 
 function Router() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Switch>
-      <Route path="/login" component={LoginPage} />
+      <Route path="/">
+        {isAuthenticated ? <Redirect to="/dashboard" /> : <Landing />}
+      </Route>
       <Route path="/dashboard">
         <ProtectedRoute component={DashboardPage} />
       </Route>
@@ -27,9 +54,6 @@ function Router() {
       </Route>
       <Route path="/settings">
         <ProtectedRoute component={SettingsPage} />
-      </Route>
-      <Route path="/">
-        <Redirect to="/dashboard" />
       </Route>
       <Route component={NotFound} />
     </Switch>
@@ -40,10 +64,8 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AppProvider>
-          <Toaster />
-          <Router />
-        </AppProvider>
+        <Toaster />
+        <Router />
       </TooltipProvider>
     </QueryClientProvider>
   );

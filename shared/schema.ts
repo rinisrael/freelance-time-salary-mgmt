@@ -1,18 +1,74 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, decimal, boolean, timestamp } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { users } from "./models/auth";
 
-export const users = pgTable("users", {
+export * from "./models/auth";
+
+export const companies = pgTable("companies", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  regularHours: decimal("regular_hours", { precision: 5, scale: 2 }).notNull().default("8.00"),
+  overtimeRate: decimal("overtime_rate", { precision: 5, scale: 2 }).notNull().default("1.25"),
+  holidayRegularRate: decimal("holiday_regular_rate", { precision: 5, scale: 2 }).notNull().default("2.00"),
+  holidaySpecialRate: decimal("holiday_special_rate", { precision: 5, scale: 2 }).notNull().default("2.60"),
+  holidayRegularOvertimeRate: decimal("holiday_regular_overtime_rate", { precision: 5, scale: 2 }).notNull().default("2.60"),
+  holidaySpecialOvertimeRate: decimal("holiday_special_overtime_rate", { precision: 5, scale: 2 }).notNull().default("3.38"),
+  vacationLeaveCredits: decimal("vacation_leave_credits", { precision: 5, scale: 2 }).notNull().default("0.00"),
+  sickLeaveCredits: decimal("sick_leave_credits", { precision: 5, scale: 2 }).notNull().default("0.00"),
+  archived: boolean("archived").notNull().default(false),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const timeEntries = pgTable("time_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  companyId: varchar("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  date: text("date").notNull(),
+  hours: decimal("hours", { precision: 5, scale: 2 }).notNull(),
+  rate: decimal("rate", { precision: 10, scale: 2 }).notNull(),
+  type: text("type").notNull(),
+  notes: text("notes"),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const companiesRelations = relations(companies, ({ many, one }) => ({
+  timeEntries: many(timeEntries),
+  user: one(users, {
+    fields: [companies.userId],
+    references: [users.id],
+  }),
+}));
+
+export const timeEntriesRelations = relations(timeEntries, ({ one }) => ({
+  company: one(companies, {
+    fields: [timeEntries.companyId],
+    references: [companies.id],
+  }),
+  user: one(users, {
+    fields: [timeEntries.userId],
+    references: [users.id],
+  }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  companies: many(companies),
+  timeEntries: many(timeEntries),
+}));
+
+export const insertCompanySchema = createInsertSchema(companies).omit({
+  id: true,
+  userId: true,
+  archived: true,
+});
+
+export const insertTimeEntrySchema = createInsertSchema(timeEntries).omit({
+  id: true,
+  userId: true,
+});
+
+export type Company = typeof companies.$inferSelect;
+export type InsertCompany = z.infer<typeof insertCompanySchema>;
+export type TimeEntry = typeof timeEntries.$inferSelect;
+export type InsertTimeEntry = z.infer<typeof insertTimeEntrySchema>;
