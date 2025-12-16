@@ -62,6 +62,8 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
       philhealthAmount: initialData?.philhealthAmount || "0.00",
       retirementEnabled: initialData?.retirementEnabled ?? false,
       retirementAmount: initialData?.retirementAmount || "0.00",
+      thirteenthMonthEnabled: initialData?.thirteenthMonthEnabled ?? false,
+      fourteenthMonthEnabled: initialData?.fourteenthMonthEnabled ?? false,
     },
   });
 
@@ -554,6 +556,61 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                 </CardContent>
               </Card>
             )}
+
+            <Card className="border-green-200 bg-green-50">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Bonus Pay</CardTitle>
+                <CardDescription>
+                  Enable 13th/14th month pay. Calculated as annual basic salary / 12 (regular hours only, excluding overtime).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="thirteenthMonthEnabled"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white">
+                        <div className="space-y-0.5">
+                          <FormLabel>13th Month Pay</FormLabel>
+                          <FormDescription className="text-xs">
+                            Standard year-end bonus
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="switch-thirteenth-month"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="fourteenthMonthEnabled"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-white">
+                        <div className="space-y-0.5">
+                          <FormLabel>14th Month Pay</FormLabel>
+                          <FormDescription className="text-xs">
+                            Additional bonus (if applicable)
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="switch-fourteenth-month"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CardContent>
+            </Card>
 
             {initialData && (
               <Card className="border-orange-200 bg-orange-50">
