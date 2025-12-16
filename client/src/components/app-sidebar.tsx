@@ -16,7 +16,8 @@ import {
   Briefcase, 
   Settings, 
   LogOut, 
-  Plus
+  Plus,
+  Clock
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useLocation, Link } from "wouter";
@@ -25,12 +26,14 @@ import { Button } from "@/components/ui/button";
 import logo from "@assets/generated_images/minimalist_abstract_geometric_logo_for_finance_app.png";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { CompanyForm } from "@/components/company-form";
+import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
 import { useState } from "react";
 
 export function AppSidebar() {
   const { user, companies, logout, addCompany } = useApp();
   const [location] = useLocation();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
 
   // Helper to get a random color
   const getRandomColor = () => {
@@ -53,6 +56,23 @@ export function AppSidebar() {
       </SidebarHeader>
       
       <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  onClick={() => setIsQuickAddOpen(true)}
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+                  tooltip="Quick Add Time"
+                >
+                  <Clock />
+                  <span>Quick Add Time</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
         <SidebarGroup>
           <SidebarGroupLabel>Platform</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -144,6 +164,7 @@ export function AppSidebar() {
         </div>
       </SidebarFooter>
       <SidebarRail />
+      <QuickAddEntryDialog open={isQuickAddOpen} onOpenChange={setIsQuickAddOpen} />
     </Sidebar>
   );
 }
