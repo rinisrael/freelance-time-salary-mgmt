@@ -1,23 +1,33 @@
 import { useRoute } from "wouter";
-import { useApp } from "@/lib/store";
+import { useCompanies, useUpdateCompany, useDeleteCompany } from "@/hooks/use-companies";
 import Layout from "@/components/layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TimesheetView } from "@/components/timesheet-view";
 import { CompanyForm } from "@/components/company-form";
 import { InvoiceGenerator } from "@/components/invoice-generator";
 import { Button } from "@/components/ui/button";
-import { Trash2 } from "lucide-react";
 import { useLocation } from "wouter";
-
 import { Badge } from "@/components/ui/badge";
 
 export default function CompanyPage() {
   const [, params] = useRoute("/company/:id");
-  const { companies, updateCompany, deleteCompany } = useApp();
+  const { data: companies = [], isLoading } = useCompanies();
+  const updateCompanyMutation = useUpdateCompany();
+  const deleteCompanyMutation = useDeleteCompany();
   const [, setLocation] = useLocation();
 
   const companyId = params?.id;
   const company = companies.find(c => c.id === companyId);
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="flex flex-col items-center justify-center h-[50vh]">
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </Layout>
+    );
+  }
 
   if (!company) {
     return (
@@ -35,8 +45,11 @@ export default function CompanyPage() {
 
   const handleArchive = () => {
     if (confirm("Are you sure you want to archive this company?")) {
-      updateCompany(company.id, { status: 'archived' });
-      setLocation('/dashboard');
+      deleteCompanyMutation.mutate(company.id, {
+        onSuccess: () => {
+          setLocation('/dashboard');
+        }
+      });
     }
   };
 
@@ -47,7 +60,7 @@ export default function CompanyPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-3xl font-display font-bold tracking-tight">{company.name}</h1>
-              {company.status === 'archived' && <Badge variant="secondary">Archived</Badge>}
+              {company.archived && <Badge variant="secondary">Archived</Badge>}
             </div>
             <p className="text-muted-foreground">Manage timesheets, invoices and settings.</p>
           </div>
@@ -72,7 +85,7 @@ export default function CompanyPage() {
             <div className="max-w-3xl space-y-8">
               <CompanyForm 
                 initialData={company} 
-                onSubmit={(data) => updateCompany(company.id, data)} 
+                onSubmit={(data) => updateCompanyMutation.mutate({ id: company.id, company: data })} 
               />
               
               <div className="border-t pt-6">
@@ -81,8 +94,12 @@ export default function CompanyPage() {
                   <p className="text-sm text-muted-foreground mb-4">
                     Archiving this company will remove it from your active lists. You can still view it, but it won't appear in selection menus.
                   </p>
-                  <Button variant="destructive" onClick={handleArchive} disabled={company.status === 'archived'}>
-                     {company.status === 'archived' ? 'Company Archived' : 'Archive Company'}
+                  <Button 
+                    variant="destructive" 
+                    onClick={handleArchive} 
+                    disabled={company.archived || deleteCompanyMutation.isPending}
+                  >
+                     {company.archived ? 'Company Archived' : 'Archive Company'}
                   </Button>
                 </div>
               </div>

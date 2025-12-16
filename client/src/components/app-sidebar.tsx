@@ -19,7 +19,6 @@ import {
   Plus,
   Clock
 } from "lucide-react";
-import { useApp } from "@/lib/store";
 import { useLocation, Link } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -28,18 +27,16 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { CompanyForm } from "@/components/company-form";
 import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
 import { useState } from "react";
+import { useCompanies, useCreateCompany } from "@/hooks/use-companies";
+import { useApp } from "@/lib/store";
 
 export function AppSidebar() {
-  const { user, companies, logout, addCompany } = useApp();
+  const { user, logout } = useApp();
+  const { data: companies = [] } = useCompanies();
+  const createCompanyMutation = useCreateCompany();
   const [location] = useLocation();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
-
-  // Helper to get a random color
-  const getRandomColor = () => {
-    const colors = ['bg-red-500', 'bg-orange-500', 'bg-amber-500', 'bg-green-500', 'bg-emerald-500', 'bg-teal-500', 'bg-cyan-500', 'bg-blue-500', 'bg-indigo-500', 'bg-violet-500', 'bg-purple-500', 'bg-fuchsia-500', 'bg-pink-500', 'bg-rose-500'];
-    return colors[Math.floor(Math.random() * colors.length)];
-  };
 
   return (
     <Sidebar collapsible="icon">
@@ -109,7 +106,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Companies</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {companies.filter(c => c.status !== 'archived').map((company) => (
+              {companies.filter(c => !c.archived).map((company) => (
                 <SidebarMenuItem key={company.id}>
                   <SidebarMenuButton 
                     asChild 
@@ -117,7 +114,7 @@ export function AppSidebar() {
                     tooltip={company.name}
                   >
                     <Link href={`/company/${company.id}`}>
-                      <Briefcase className={company.color ? `text-${company.color.replace('bg-', '')}` : ''} />
+                      <Briefcase />
                       <span>{company.name}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -133,13 +130,11 @@ export function AppSidebar() {
                   </DialogTrigger>
                   <DialogContent className="max-w-2xl">
                     <CompanyForm onSubmit={(data) => {
-                      addCompany({
-                        ...data,
-                        bonuses: [],
-                        color: getRandomColor(),
-                        status: 'active'
+                      createCompanyMutation.mutate(data, {
+                        onSuccess: () => {
+                          setIsAddOpen(false);
+                        }
                       });
-                      setIsAddOpen(false);
                     }} />
                   </DialogContent>
                 </Dialog>

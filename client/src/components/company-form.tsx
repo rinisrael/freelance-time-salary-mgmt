@@ -1,7 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { Company } from "@/lib/store";
+import { insertCompanySchema, type Company, type InsertCompany } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -13,67 +12,31 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-const companySchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  salary: z.coerce.number().min(0),
-  currency: z.string(),
-  frequency: z.enum(['weekly', 'bi-weekly', 'monthly']),
-  overtimeRate: z.coerce.number().min(1),
-  holidayRateRegular: z.coerce.number().min(1),
-  holidayRateSpecial: z.coerce.number().min(1),
-  regularHours: z.coerce.number().min(1),
-  holidayRateRegularOvertime: z.coerce.number().min(1),
-  holidayRateSpecialOvertime: z.coerce.number().min(1),
-  leaveVacation: z.coerce.number().min(0),
-  leaveSick: z.coerce.number().min(0),
-});
 
 interface CompanyFormProps {
   initialData?: Company;
-  onSubmit: (data: Omit<Company, 'id' | 'bonuses' | 'color' | 'status'>) => void;
+  onSubmit: (data: InsertCompany) => void;
 }
 
 export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
-  const form = useForm<z.infer<typeof companySchema>>({
-    resolver: zodResolver(companySchema),
+  const form = useForm<InsertCompany>({
+    resolver: zodResolver(insertCompanySchema),
     defaultValues: {
       name: initialData?.name || "",
-      salary: initialData?.salary || 0,
-      currency: initialData?.currency || "USD",
-      frequency: initialData?.frequency || "monthly",
-      overtimeRate: initialData?.overtimeRate || 1.25,
-      holidayRateRegular: initialData?.holidayRates.regular || 1.3,
-      holidayRateSpecial: initialData?.holidayRates.special || 1.5,
-      regularHours: initialData?.regularHours || 8,
-      holidayRateRegularOvertime: initialData?.holidayRates.regularOvertime || 1.6,
-      holidayRateSpecialOvertime: initialData?.holidayRates.specialOvertime || 1.9,
-      leaveVacation: initialData?.leaveCredits.vacation || 0,
-      leaveSick: initialData?.leaveCredits.sick || 0,
+      regularHours: initialData?.regularHours || "8.00",
+      overtimeRate: initialData?.overtimeRate || "1.25",
+      holidayRegularRate: initialData?.holidayRegularRate || "2.00",
+      holidaySpecialRate: initialData?.holidaySpecialRate || "2.60",
+      holidayRegularOvertimeRate: initialData?.holidayRegularOvertimeRate || "2.60",
+      holidaySpecialOvertimeRate: initialData?.holidaySpecialOvertimeRate || "3.38",
+      vacationLeaveCredits: initialData?.vacationLeaveCredits || "0.00",
+      sickLeaveCredits: initialData?.sickLeaveCredits || "0.00",
     },
   });
 
-  const handleSubmit = (values: z.infer<typeof companySchema>) => {
-    onSubmit({
-      name: values.name,
-      salary: values.salary,
-      currency: values.currency,
-      frequency: values.frequency,
-      overtimeRate: values.overtimeRate,
-      regularHours: values.regularHours,
-      holidayRates: {
-        regular: values.holidayRateRegular,
-        special: values.holidayRateSpecial,
-        regularOvertime: values.holidayRateRegularOvertime,
-        specialOvertime: values.holidayRateSpecialOvertime,
-      },
-      leaveCredits: {
-        vacation: values.leaveVacation,
-        sick: values.leaveSick,
-      },
-    });
+  const handleSubmit = (values: InsertCompany) => {
+    onSubmit(values);
   };
 
   return (
@@ -91,74 +54,12 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                 <FormItem>
                   <FormLabel>Company Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Acme Corp" {...field} />
+                    <Input placeholder="Acme Corp" data-testid="input-company-name" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <FormField
-                control={form.control}
-                name="salary"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Base Salary / Rate</FormLabel>
-                    <FormControl>
-                      <Input type="number" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Currency</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select currency" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="USD">USD ($)</SelectItem>
-                        <SelectItem value="EUR">EUR (€)</SelectItem>
-                        <SelectItem value="GBP">GBP (£)</SelectItem>
-                        <SelectItem value="PHP">PHP (₱)</SelectItem>
-                        <SelectItem value="AUD">AUD ($)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-               <FormField
-                control={form.control}
-                name="frequency"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Pay Frequency</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Frequency" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="weekly">Weekly</SelectItem>
-                        <SelectItem value="bi-weekly">Bi-Weekly</SelectItem>
-                        <SelectItem value="monthly">Monthly</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
@@ -168,7 +69,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                   <FormItem>
                     <FormLabel>Regular Hours (Daily)</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.5" {...field} />
+                      <Input type="number" step="0.01" data-testid="input-regular-hours" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -181,7 +82,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                   <FormItem>
                     <FormLabel>Reg. Overtime Multiplier</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.1" {...field} />
+                      <Input type="number" step="0.01" data-testid="input-overtime-rate" {...field} />
                     </FormControl>
                     <FormDescription>e.g. 1.25 for 125%</FormDescription>
                     <FormMessage />
@@ -193,12 +94,12 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                <FormField
                 control={form.control}
-                name="holidayRateRegular"
+                name="holidayRegularRate"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Reg. Holiday Multiplier</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.1" {...field} />
+                      <Input type="number" step="0.01" data-testid="input-holiday-regular-rate" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -206,12 +107,12 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
               />
               <FormField
                 control={form.control}
-                name="holidayRateRegularOvertime"
+                name="holidayRegularOvertimeRate"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Reg. Holiday OT Multiplier</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.1" {...field} />
+                      <Input type="number" step="0.01" data-testid="input-holiday-regular-overtime-rate" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -222,12 +123,12 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                <FormField
                 control={form.control}
-                name="holidayRateSpecial"
+                name="holidaySpecialRate"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Spc. Holiday Multiplier</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.1" {...field} />
+                      <Input type="number" step="0.01" data-testid="input-holiday-special-rate" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -235,12 +136,12 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
               />
               <FormField
                 control={form.control}
-                name="holidayRateSpecialOvertime"
+                name="holidaySpecialOvertimeRate"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Spc. Holiday OT Multiplier</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.1" {...field} />
+                      <Input type="number" step="0.01" data-testid="input-holiday-special-overtime-rate" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -251,12 +152,12 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                <FormField
                 control={form.control}
-                name="leaveVacation"
+                name="vacationLeaveCredits"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Vacation Leave Credits</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.5" {...field} />
+                      <Input type="number" step="0.01" data-testid="input-vacation-leave-credits" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -264,12 +165,12 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
               />
               <FormField
                 control={form.control}
-                name="leaveSick"
+                name="sickLeaveCredits"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sick Leave Credits</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.5" {...field} />
+                      <Input type="number" step="0.01" data-testid="input-sick-leave-credits" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -277,7 +178,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
               />
             </div>
 
-            <Button type="submit">Save Changes</Button>
+            <Button type="submit" data-testid="button-save-company">Save Changes</Button>
           </form>
         </Form>
       </CardContent>

@@ -3,20 +3,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { useApp } from "@/lib/store";
-import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function SettingsPage() {
-  const { settings, updateSettings, user } = useApp();
-  const { toast } = useToast();
+  const { user } = useAuth();
 
-  const handleSave = () => {
-    toast({
-      title: "Settings saved",
-      description: "Your preferences have been updated successfully.",
-    });
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
   };
 
   return (
@@ -25,7 +18,7 @@ export default function SettingsPage() {
         <div className="space-y-0.5">
           <h2 className="text-2xl font-bold tracking-tight">Settings</h2>
           <p className="text-muted-foreground">
-            Manage your account settings and set e-mail preferences.
+            Manage your account settings and preferences.
           </p>
         </div>
         
@@ -34,63 +27,48 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle>Profile</CardTitle>
               <CardDescription>
-                This is how others will see you on the site.
+                Your account information from Replit.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Name</Label>
-                <Input id="name" defaultValue={user?.name} disabled />
+                <Input 
+                  id="name" 
+                  value={`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'N/A'} 
+                  disabled 
+                  data-testid="input-name"
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" defaultValue={user?.email} disabled />
+                <Input 
+                  id="email" 
+                  value={user?.email || 'N/A'} 
+                  disabled 
+                  data-testid="input-email"
+                />
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Preferences</CardTitle>
+              <CardTitle>Account</CardTitle>
               <CardDescription>
-                Customize your application experience.
+                Manage your account and authentication.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="currency">Default Currency</Label>
-                <Select 
-                  defaultValue={settings.currency} 
-                  onValueChange={(val) => updateSettings({ currency: val })}
-                >
-                  <SelectTrigger id="currency">
-                    <SelectValue placeholder="Select currency" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="USD">USD ($)</SelectItem>
-                    <SelectItem value="EUR">EUR (€)</SelectItem>
-                    <SelectItem value="GBP">GBP (£)</SelectItem>
-                    <SelectItem value="PHP">PHP (₱)</SelectItem>
-                    <SelectItem value="AUD">AUD ($)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="flex items-center justify-between space-x-2">
-                <Label htmlFor="theme" className="flex flex-col space-y-1">
-                  <span>Dark Mode</span>
-                  <span className="font-normal text-xs text-muted-foreground">
-                    Enable dark mode for the application.
-                  </span>
-                </Label>
-                <Switch id="theme" />
-              </div>
+            <CardContent>
+              <Button 
+                variant="destructive" 
+                onClick={handleLogout}
+                data-testid="button-logout"
+              >
+                Sign Out
+              </Button>
             </CardContent>
           </Card>
-          
-          <div className="flex justify-end">
-             <Button onClick={handleSave}>Save Changes</Button>
-          </div>
         </div>
       </div>
     </Layout>

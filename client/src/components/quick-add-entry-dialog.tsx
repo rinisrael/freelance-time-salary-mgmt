@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import { useApp } from "@/lib/store";
+import { useCompanies } from "@/hooks/use-companies";
+import { useTimeEntries, useCreateTimeEntry } from "@/hooks/use-time-entries";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,9 @@ interface QuickAddEntryDialogProps {
 }
 
 export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCompanyId }: QuickAddEntryDialogProps) {
-  const { companies, addEntry, entries } = useApp();
+  const { data: companies = [] } = useCompanies();
+  const { data: entries = [] } = useTimeEntries();
+  const createEntry = useCreateTimeEntry();
   const [companyId, setCompanyId] = useState<string>(initialCompanyId || "");
   const [date, setDate] = useState<Date | undefined>(initialDate || new Date());
   const [hours, setHours] = useState('8');
@@ -34,7 +37,7 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
       if (initialCompanyId) setCompanyId(initialCompanyId);
       else if (companies.length > 0 && !companyId) {
          // Filter out archived if selecting default
-         const active = companies.find(c => c.status !== 'archived');
+         const active = companies.find(c => !c.archived);
          if (active) setCompanyId(active.id);
       }
     }
@@ -47,27 +50,63 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
     if (!selectedCompany) return 0;
     const used = entries
       .filter(e => e.companyId === companyId && e.type === `${leaveType}-leave`)
-      .reduce((acc, e) => acc + e.hours, 0); // Assuming 1 day = 8 hours, or just tracking hours?
-      // Usually credits are in days, but input is hours. Let's assume credits are in Days.
-      // So used / regularHours = days used.
+      .reduce((acc, e) => acc + Number(e.hours), 0);
     
-    const daysUsed = used / (selectedCompany.regularHours || 8);
-    const total = leaveType === 'vacation' ? selectedCompany.leaveCredits.vacation : selectedCompany.leaveCredits.sick;
+    const daysUsed = used / Number(selectedCompany.regularHours || 8);
+    const total = leaveType === 'vacation' ? Number(selectedCompany.vacationLeaveCredits) : Number(selectedCompany.sickLeaveCredits);
     return Math.max(0, total - daysUsed);
+  };
+
+  const calculateRate = (entryType: string) => {
+    if (!selectedCompany) return 0;
+    
+    const baseRate = 20;
+    
+    switch (entryType) {
+      case 'regular':
+        return baseRate;
+      case 'overtime':
+        return baseRate * Number(selectedCompany.overtimeRate);
+      case 'holiday-regular':
+        return baseRate * Number(selectedCompany.holidayRegularRate);
+      case 'holiday-special':
+        return baseRate * Number(selectedCompany.holidaySpecialRate);
+      case 'holiday-regular-overtime':
+        return baseRate * Number(selectedCompany.holidayRegularOvertimeRate);
+      case 'holiday-special-overtime':
+        return baseRate * Number(selectedCompany.holidaySpecialOvertimeRate);
+      case 'vacation-leave':
+      case 'sick-leave':
+        return 0;
+      default:
+        return baseRate;
+    }
   };
 
   const handleSave = () => {
     if (date && companyId && selectedCompany) {
       const numHours = Number(hours);
-      const regHours = selectedCompany.regularHours || 8;
+      const regHours = Number(selectedCompany.regularHours || 8);
+      const dateStr = format(date, 'yyyy-MM-dd');
+
+      const resetForm = () => {
+        onOpenChange(false);
+        setHours('8');
+        setNotes('');
+        setDate(new Date());
+      };
 
       if (type.includes('leave')) {
-        addEntry({
+        const rate = calculateRate(type);
+        createEntry.mutate({
           companyId,
-          date: date,
-          hours: numHours,
-          type: type as any,
+          date: dateStr,
+          hours: numHours.toString(),
+          rate: rate.toString(),
+          type: type,
           notes
+        }, {
+          onSuccess: resetForm
         });
       } else if (numHours > regHours && (type === 'regular' || type === 'holiday-regular' || type === 'holiday-special')) {
          // Auto-split Overtime
@@ -78,29 +117,44 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
          if (type === 'holiday-regular') otType = 'holiday-regular-overtime';
          if (type === 'holiday-special') otType = 'holiday-special-overtime';
 
+         const regularRate = calculateRate(type);
+         const overtimeRate = calculateRate(otType);
+
          // Add Regular Part
-         addEntry({
-           companyId, date, hours: regularPart, type: type as any, notes
+         createEntry.mutate({
+           companyId,
+           date: dateStr,
+           hours: regularPart.toString(),
+           rate: regularRate.toString(),
+           type: type,
+           notes
          });
+         
          // Add OT Part
-         addEntry({
-           companyId, date, hours: Number(overtimePart.toFixed(2)), type: otType as any, notes: `${notes} (Auto OT)`
+         createEntry.mutate({
+           companyId,
+           date: dateStr,
+           hours: overtimePart.toFixed(2),
+           rate: overtimeRate.toString(),
+           type: otType,
+           notes: `${notes} (Auto OT)`
+         }, {
+           onSuccess: resetForm
          });
       } else {
          // Regular entry
-         addEntry({
+         const rate = calculateRate(type);
+         createEntry.mutate({
           companyId,
-          date: date,
-          hours: numHours,
-          type: type as any,
+          date: dateStr,
+          hours: numHours.toString(),
+          rate: rate.toString(),
+          type: type,
           notes
+        }, {
+          onSuccess: resetForm
         });
       }
-
-      onOpenChange(false);
-      setHours('8');
-      setNotes('');
-      setDate(new Date());
     }
   };
 
@@ -118,7 +172,7 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
                 <SelectValue placeholder="Select company" />
               </SelectTrigger>
               <SelectContent>
-                {companies.filter(c => c.status !== 'archived').map((company) => (
+                {companies.filter(c => !c.archived).map((company) => (
                   <SelectItem key={company.id} value={company.id}>
                     {company.name}
                   </SelectItem>

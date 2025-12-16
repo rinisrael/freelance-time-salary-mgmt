@@ -5,22 +5,17 @@ import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger, DrawerClose, DrawerFooter } from "@/components/ui/drawer";
-import { useApp } from "@/lib/store";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { CompanyForm } from "@/components/company-form";
+import { useCompanies, useCreateCompany } from "@/hooks/use-companies";
 
 export function MobileNav() {
   const [location] = useLocation();
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [isAddCompanyOpen, setIsAddCompanyOpen] = useState(false);
   const [isCompanyDrawerOpen, setIsCompanyDrawerOpen] = useState(false);
-  const { companies, addCompany } = useApp();
-
-  // Helper to get a random color
-  const getRandomColor = () => {
-    const colors = ['bg-red-500', 'bg-orange-500', 'bg-amber-500', 'bg-green-500', 'bg-emerald-500', 'bg-teal-500', 'bg-cyan-500', 'bg-blue-500', 'bg-indigo-500', 'bg-violet-500', 'bg-purple-500', 'bg-fuchsia-500', 'bg-pink-500', 'bg-rose-500'];
-    return colors[Math.floor(Math.random() * colors.length)];
-  };
+  const { data: companies = [] } = useCompanies();
+  const createCompanyMutation = useCreateCompany();
 
   return (
     <>
@@ -42,10 +37,10 @@ export function MobileNav() {
                   <DrawerTitle>Select Company</DrawerTitle>
                 </DrawerHeader>
                 <div className="p-4 space-y-3">
-                  {companies.filter(c => c.status !== 'archived').map((company) => (
+                  {companies.filter(c => !c.archived).map((company) => (
                     <Link key={company.id} href={`/company/${company.id}`}>
                       <a onClick={() => setIsCompanyDrawerOpen(false)} className="flex items-center w-full p-3 rounded-lg border bg-card hover:bg-accent transition-colors">
-                         <div className={`h-8 w-8 rounded-full flex items-center justify-center mr-3 ${company.color?.replace('bg-', 'text-') || 'text-primary'} bg-muted`}>
+                         <div className="h-8 w-8 rounded-full flex items-center justify-center mr-3 text-primary bg-muted">
                             <Briefcase className="h-4 w-4" />
                          </div>
                          <span className="font-medium">{company.name}</span>
@@ -97,14 +92,12 @@ export function MobileNav() {
       <Dialog open={isAddCompanyOpen} onOpenChange={setIsAddCompanyOpen}>
         <DialogContent className="max-w-md rounded-lg">
            <CompanyForm onSubmit={(data) => {
-              addCompany({
-                ...data,
-                bonuses: [],
-                color: getRandomColor(),
-                status: 'active'
+              createCompanyMutation.mutate(data, {
+                onSuccess: () => {
+                  setIsAddCompanyOpen(false);
+                  setIsCompanyDrawerOpen(false);
+                }
               });
-              setIsAddCompanyOpen(false);
-              setIsCompanyDrawerOpen(false); 
             }} />
         </DialogContent>
       </Dialog>
