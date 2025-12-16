@@ -76,6 +76,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
   const [include13thMonth, setInclude13thMonth] = useState(false);
   const [include14thMonth, setInclude14thMonth] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
+  const [payDate, setPayDate] = useState<Date>(new Date());
 
   const userFullName = user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Freelancer' : 'Freelancer';
 
@@ -350,7 +351,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
           </div>
           <div style="text-align: right;">
             <h2 style="margin: 0;">${company.name}</h2>
-            <p style="color: #666;">Date: ${format(new Date(), 'MMM dd, yyyy')}</p>
+            <p style="color: #666;">Date: ${format(payDate, 'MMM dd, yyyy')}</p>
           </div>
         </div>
 
@@ -362,7 +363,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
 
         ${pdfSettings.showPayDate ? `
           <div style="margin-bottom: 20px;">
-            <strong>Pay Date:</strong> ${format(new Date(), 'MMM dd, yyyy')}
+            <strong>Pay Date:</strong> ${format(payDate, 'MMM dd, yyyy')}
           </div>
         ` : ''}
 
@@ -437,6 +438,31 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                       selected={dateRange}
                       onSelect={(range: any) => setDateRange(range)}
                       numberOfMonths={1}
+                      className="[--cell-size:2.75rem] sm:[--cell-size:3rem] p-4"
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="grid gap-2">
+                <Label className="text-sm font-medium">Pay Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant={"outline"}
+                      className={`w-full justify-start text-left font-normal`}
+                      data-testid="button-pay-date"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {format(payDate, "LLL dd, y")}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto min-w-[320px] p-0" align="center" sideOffset={4}>
+                    <Calendar
+                      mode="single"
+                      selected={payDate}
+                      onSelect={(date) => date && setPayDate(date)}
+                      initialFocus
                       className="[--cell-size:2.75rem] sm:[--cell-size:3rem] p-4"
                     />
                   </PopoverContent>
@@ -573,7 +599,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
             </div>
             <div className="text-right">
                <h3 className="font-semibold">{company.name}</h3>
-               <p className="text-gray-500">Date: {format(new Date(), 'MMM dd, yyyy')}</p>
+               <p className="text-gray-500">Date: {format(payDate, 'MMM dd, yyyy')}</p>
             </div>
          </div>
 
