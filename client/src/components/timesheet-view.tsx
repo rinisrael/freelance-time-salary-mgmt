@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Calendar as CalendarIcon, List, Plus, ChevronLeft, ChevronRight, Pencil, Download, Upload } from "lucide-react";
 import { useTimeEntries, useCreateTimeEntry } from "@/hooks/use-time-entries";
 import { useToast } from "@/hooks/use-toast";
+import { getHoliday } from "@/lib/holidays";
 import * as XLSX from "xlsx";
 
 import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
@@ -225,11 +226,12 @@ export function TimesheetView({ company }: TimesheetViewProps) {
           {days.map(day => {
             const dayEntries = companyEntries.filter(e => isSameDay(new Date(e.date), day));
             const totalHours = dayEntries.reduce((acc, e) => acc + parseFloat(e.hours.toString()), 0);
+            const holiday = getHoliday(day);
             
             return (
               <div 
                 key={day.toISOString()} 
-                className={`bg-background min-h-32 p-2 hover:bg-muted/50 cursor-pointer transition-colors border-t group relative ${isSameDay(day, new Date()) ? 'bg-blue-50/50' : ''}`}
+                className={`bg-background min-h-32 p-2 hover:bg-muted/50 cursor-pointer transition-colors border-t group relative ${isSameDay(day, new Date()) ? 'bg-blue-50/50' : ''} ${holiday?.type === 'regular' ? 'bg-red-50' : ''} ${holiday?.type === 'special' ? 'bg-amber-50' : ''}`}
                 onClick={() => handleDayClick(day)}
                 data-testid={`calendar-day-${format(day, 'yyyy-MM-dd')}`}
               >
@@ -243,7 +245,12 @@ export function TimesheetView({ company }: TimesheetViewProps) {
                     </span>
                   )}
                 </div>
-                <div className="mt-2 space-y-1">
+                {holiday && (
+                  <div className={`text-[10px] font-medium mt-1 px-1.5 py-0.5 rounded truncate ${holiday.type === 'regular' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
+                    {holiday.name}
+                  </div>
+                )}
+                <div className="mt-1 space-y-1">
                   {dayEntries.map(entry => (
                     <div 
                       key={entry.id} 
