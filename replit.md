@@ -80,6 +80,19 @@ Bonus override settings:
 - **Employment Start Date**: If set, the system calculates months worked and prorates the bonus accordingly
 - **Monthly Salary Override**: Allows manual entry of expected monthly salary for bonus calculation when time entries are incomplete
 
+### PDF Invoice Preview Feature
+The invoice generator includes a PDF preview dialog that allows users to:
+- Preview the invoice before downloading
+- Print or download as PDF using the browser's print functionality
+- Customize which fields appear in the PDF output
+
+PDF settings are stored per-company in the `pdfSettings` JSON field and include:
+- Header information toggles (Invoice Period, Pay Date)
+- Summary field toggles (Total Hours, Total Pay)
+- Table column toggles (Dates, Regular Hours, Overtime, Holiday hours by type)
+
+The PDF aggregates time entries by date and shows hours breakdown by entry type based on the selected column settings.
+
 ### Authentication
 - **Provider**: Replit Auth (OpenID Connect)
 - **Session Management**: Express sessions with PostgreSQL store
