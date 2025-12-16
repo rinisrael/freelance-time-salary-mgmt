@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { format, startOfMonth, endOfMonth, startOfYear, endOfYear, isWithinInterval, differenceInMonths } from "date-fns";
 import type { Company, TimeEntry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,43 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Calendar as CalendarIcon, Download, FileText, Gift } from "lucide-react";
+import { Calendar as CalendarIcon, Eye, FileText, Gift, Download } from "lucide-react";
 import { useTimeEntries } from "@/hooks/use-time-entries";
 import { formatNumber } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+export interface PdfSettings {
+  showInvoicePeriod: boolean;
+  showPayDate: boolean;
+  showDatesColumn: boolean;
+  showRegularHours: boolean;
+  showOvertimeHours: boolean;
+  showHolidayRegular: boolean;
+  showHolidayRegularOvertime: boolean;
+  showHolidaySpecial: boolean;
+  showHolidaySpecialOvertime: boolean;
+  showTotalHours: boolean;
+  showTotalPay: boolean;
+}
+
+export const defaultPdfSettings: PdfSettings = {
+  showInvoicePeriod: true,
+  showPayDate: true,
+  showDatesColumn: true,
+  showRegularHours: true,
+  showOvertimeHours: true,
+  showHolidayRegular: true,
+  showHolidayRegularOvertime: true,
+  showHolidaySpecial: true,
+  showHolidaySpecialOvertime: true,
+  showTotalHours: true,
+  showTotalPay: true,
+};
 
 const calculateBIRWithholdingTax = (monthlyTaxableIncome: number): number => {
   if (monthlyTaxableIncome <= 20833) {
@@ -39,6 +73,15 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
   });
   const [include13thMonth, setInclude13thMonth] = useState(false);
   const [include14thMonth, setInclude14thMonth] = useState(false);
+  const [showPdfPreview, setShowPdfPreview] = useState(false);
+
+  const pdfSettings: PdfSettings = useMemo(() => {
+    try {
+      return company.pdfSettings ? { ...defaultPdfSettings, ...JSON.parse(company.pdfSettings) } : defaultPdfSettings;
+    } catch {
+      return defaultPdfSettings;
+    }
+  }, [company.pdfSettings]);
 
   const calculateDeductions = (grossAmount: number) => {
     const deductions: { name: string; amount: number }[] = [];
@@ -194,10 +237,157 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
     
     const netAmount = totalAmount + totalBonus - totalDeductions;
 
-    return { totalHours, totalAmount, invoiceEntries, deductions, totalDeductions, bonuses, totalBonus, netAmount };
+    // Aggregate entries by type for PDF summary
+    const aggregatedByType: { type: string; label: string; hours: number; amount: number }[] = [];
+    const typeLabels: Record<string, string> = {
+      'regular': 'Regular Hours',
+      'overtime': 'Overtime Hours',
+      'holiday-regular': 'Regular Holiday',
+      'holiday-regular-overtime': 'Regular Holiday OT',
+      'holiday-special': 'Special Holiday',
+      'holiday-special-overtime': 'Special Holiday OT',
+      'vacation-leave': 'Vacation Leave',
+      'sick-leave': 'Sick Leave',
+    };
+
+    const typeGroups = invoiceEntries.reduce((acc, entry) => {
+      if (!acc[entry.type]) {
+        acc[entry.type] = { hours: 0, amount: 0 };
+      }
+      const hours = parseFloat(entry.hours.toString());
+      const amount = hours * parseFloat(entry.rate.toString());
+      acc[entry.type].hours += hours;
+      acc[entry.type].amount += amount;
+      return acc;
+    }, {} as Record<string, { hours: number; amount: number }>);
+
+    Object.entries(typeGroups).forEach(([type, data]) => {
+      aggregatedByType.push({
+        type,
+        label: typeLabels[type] || type,
+        hours: data.hours,
+        amount: data.amount,
+      });
+    });
+
+    return { totalHours, totalAmount, invoiceEntries, aggregatedByType, deductions, totalDeductions, bonuses, totalBonus, netAmount };
   };
 
   const data = generateInvoice();
+
+  const generatePdfHtml = () => {
+    if (!data || !dateRange) return '';
+    
+    const entriesByDate = data.invoiceEntries.reduce((acc, entry) => {
+      const dateKey = entry.date;
+      if (!acc[dateKey]) {
+        acc[dateKey] = { regular: 0, overtime: 0, holidayRegular: 0, holidayRegularOT: 0, holidaySpecial: 0, holidaySpecialOT: 0, total: 0 };
+      }
+      const hours = parseFloat(entry.hours.toString());
+      acc[dateKey].total += hours;
+      switch (entry.type) {
+        case 'regular': acc[dateKey].regular += hours; break;
+        case 'overtime': acc[dateKey].overtime += hours; break;
+        case 'holiday-regular': acc[dateKey].holidayRegular += hours; break;
+        case 'holiday-regular-overtime': acc[dateKey].holidayRegularOT += hours; break;
+        case 'holiday-special': acc[dateKey].holidaySpecial += hours; break;
+        case 'holiday-special-overtime': acc[dateKey].holidaySpecialOT += hours; break;
+      }
+      return acc;
+    }, {} as Record<string, { regular: number; overtime: number; holidayRegular: number; holidayRegularOT: number; holidaySpecial: number; holidaySpecialOT: number; total: number }>);
+
+    const sortedDates = Object.keys(entriesByDate).sort();
+    
+    const headerCells = [];
+    if (pdfSettings.showDatesColumn) headerCells.push('<th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Date</th>');
+    if (pdfSettings.showRegularHours) headerCells.push('<th style="padding: 8px; border: 1px solid #ddd; text-align: right;">Regular</th>');
+    if (pdfSettings.showOvertimeHours) headerCells.push('<th style="padding: 8px; border: 1px solid #ddd; text-align: right;">Overtime</th>');
+    if (pdfSettings.showHolidayRegular) headerCells.push('<th style="padding: 8px; border: 1px solid #ddd; text-align: right;">Reg Holiday</th>');
+    if (pdfSettings.showHolidayRegularOvertime) headerCells.push('<th style="padding: 8px; border: 1px solid #ddd; text-align: right;">Reg Hol OT</th>');
+    if (pdfSettings.showHolidaySpecial) headerCells.push('<th style="padding: 8px; border: 1px solid #ddd; text-align: right;">Spc Holiday</th>');
+    if (pdfSettings.showHolidaySpecialOvertime) headerCells.push('<th style="padding: 8px; border: 1px solid #ddd; text-align: right;">Spc Hol OT</th>');
+    if (pdfSettings.showTotalHours) headerCells.push('<th style="padding: 8px; border: 1px solid #ddd; text-align: right;">Total Hrs</th>');
+
+    const bodyRows = sortedDates.map(dateKey => {
+      const d = entriesByDate[dateKey];
+      const cells = [];
+      if (pdfSettings.showDatesColumn) cells.push(`<td style="padding: 8px; border: 1px solid #ddd;">${format(new Date(dateKey), 'MMM d, yyyy')}</td>`);
+      if (pdfSettings.showRegularHours) cells.push(`<td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${d.regular > 0 ? d.regular.toFixed(2) : '-'}</td>`);
+      if (pdfSettings.showOvertimeHours) cells.push(`<td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${d.overtime > 0 ? d.overtime.toFixed(2) : '-'}</td>`);
+      if (pdfSettings.showHolidayRegular) cells.push(`<td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${d.holidayRegular > 0 ? d.holidayRegular.toFixed(2) : '-'}</td>`);
+      if (pdfSettings.showHolidayRegularOvertime) cells.push(`<td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${d.holidayRegularOT > 0 ? d.holidayRegularOT.toFixed(2) : '-'}</td>`);
+      if (pdfSettings.showHolidaySpecial) cells.push(`<td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${d.holidaySpecial > 0 ? d.holidaySpecial.toFixed(2) : '-'}</td>`);
+      if (pdfSettings.showHolidaySpecialOvertime) cells.push(`<td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${d.holidaySpecialOT > 0 ? d.holidaySpecialOT.toFixed(2) : '-'}</td>`);
+      if (pdfSettings.showTotalHours) cells.push(`<td style="padding: 8px; border: 1px solid #ddd; text-align: right; font-weight: bold;">${d.total.toFixed(2)}</td>`);
+      return `<tr>${cells.join('')}</tr>`;
+    }).join('');
+
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Invoice - ${company.name}</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 40px; color: #333; }
+          h1 { margin: 0; color: #111; }
+          table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+          th { background: #f5f5f5; }
+          .summary { margin-top: 20px; }
+          .summary-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+          .total-row { font-weight: bold; font-size: 1.2em; border-top: 2px solid #333; padding-top: 12px; }
+          @media print { body { margin: 20px; } }
+        </style>
+      </head>
+      <body>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 30px;">
+          <div>
+            <h1>INVOICE</h1>
+            <p style="color: #666;">From: Freelancer</p>
+          </div>
+          <div style="text-align: right;">
+            <h2 style="margin: 0;">${company.name}</h2>
+            <p style="color: #666;">Date: ${format(new Date(), 'MMM dd, yyyy')}</p>
+          </div>
+        </div>
+
+        ${pdfSettings.showInvoicePeriod ? `
+          <div style="margin-bottom: 20px;">
+            <strong>Invoice Period:</strong> ${format(dateRange.from, 'MMM dd, yyyy')} - ${format(dateRange.to, 'MMM dd, yyyy')}
+          </div>
+        ` : ''}
+
+        ${pdfSettings.showPayDate ? `
+          <div style="margin-bottom: 20px;">
+            <strong>Pay Date:</strong> ${format(new Date(), 'MMM dd, yyyy')}
+          </div>
+        ` : ''}
+
+        <table>
+          <thead><tr>${headerCells.join('')}</tr></thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+
+        <div class="summary">
+          ${pdfSettings.showTotalHours ? `<div class="summary-row"><span>Total Hours:</span><span>${data.totalHours.toFixed(2)} hrs</span></div>` : ''}
+          ${pdfSettings.showTotalPay ? `<div class="summary-row"><span>Gross Pay:</span><span>${company.currency} ${formatNumber(data.totalAmount)}</span></div>` : ''}
+          ${data.bonuses.map(b => `<div class="summary-row" style="color: green;"><span>+ ${b.name}:</span><span>+${company.currency} ${formatNumber(b.amount)}</span></div>`).join('')}
+          ${data.deductions.map(d => `<div class="summary-row" style="color: #c00;"><span>- ${d.name}:</span><span>-${company.currency} ${formatNumber(d.amount)}</span></div>`).join('')}
+          <div class="summary-row total-row"><span>Net Pay:</span><span>${company.currency} ${formatNumber(data.netAmount)}</span></div>
+        </div>
+      </body>
+      </html>
+    `;
+  };
+
+  const handlePrintPdf = () => {
+    const html = generatePdfHtml();
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(html);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
 
   return (
     <div className="grid md:grid-cols-2 gap-6">
@@ -333,14 +523,38 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
               </div>
               
               <div className="pt-4">
-                 <Button className="w-full" onClick={() => alert("Downloading PDF (Mock)...")}>
-                    <Download className="mr-2 h-4 w-4" /> Download PDF
+                 <Button className="w-full" onClick={() => setShowPdfPreview(true)} data-testid="button-preview-pdf">
+                    <Eye className="mr-2 h-4 w-4" /> Preview PDF
                  </Button>
               </div>
             </CardContent>
           </Card>
         )}
       </div>
+
+      {/* PDF Preview Dialog */}
+      <Dialog open={showPdfPreview} onOpenChange={setShowPdfPreview}>
+        <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Invoice Preview</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-hidden">
+            <iframe
+              srcDoc={generatePdfHtml()}
+              className="w-full h-full border rounded"
+              title="Invoice Preview"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-4">
+            <Button variant="outline" onClick={() => setShowPdfPreview(false)}>
+              Close
+            </Button>
+            <Button onClick={handlePrintPdf} data-testid="button-download-pdf">
+              <Download className="mr-2 h-4 w-4" /> Print / Download PDF
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <div className="bg-white border rounded-lg shadow-lg p-8 min-h-[500px] text-sm text-card-foreground">
          {/* Invoice Preview Mockup */}
