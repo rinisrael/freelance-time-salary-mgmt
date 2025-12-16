@@ -3,13 +3,8 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSam
 import type { Company, TimeEntry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Calendar as CalendarIcon, List, Plus, ChevronLeft, ChevronRight } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { useTimeEntries, useDeleteTimeEntry } from "@/hooks/use-time-entries";
+import { Calendar as CalendarIcon, List, Plus, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { useTimeEntries } from "@/hooks/use-time-entries";
 
 import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
 
@@ -19,11 +14,11 @@ interface TimesheetViewProps {
 
 export function TimesheetView({ company }: TimesheetViewProps) {
   const { data: allEntries = [] } = useTimeEntries();
-  const deleteEntryMutation = useDeleteTimeEntry();
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<TimeEntry | undefined>(undefined);
 
   const companyEntries = allEntries.filter(e => e.companyId === company.id);
 
@@ -37,20 +32,35 @@ export function TimesheetView({ company }: TimesheetViewProps) {
 
   const handleDayClick = (date: Date) => {
     setSelectedDate(date);
+    setEditingEntry(undefined);
     setIsDialogOpen(true);
+  };
+
+  const handleEntryClick = (entry: TimeEntry, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingEntry(entry);
+    setSelectedDate(new Date(entry.date));
+    setIsDialogOpen(true);
+  };
+
+  const handleDialogClose = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      setEditingEntry(undefined);
+    }
   };
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={prevMonth}>
+          <Button variant="outline" size="icon" onClick={prevMonth} data-testid="button-prev-month">
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span className="text-lg font-semibold w-32 text-center">
             {format(currentMonth, 'MMMM yyyy')}
           </span>
-          <Button variant="outline" size="icon" onClick={nextMonth}>
+          <Button variant="outline" size="icon" onClick={nextMonth} data-testid="button-next-month">
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
@@ -59,6 +69,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
             variant={viewMode === 'calendar' ? 'secondary' : 'ghost'} 
             size="sm"
             onClick={() => setViewMode('calendar')}
+            data-testid="button-view-calendar"
           >
             <CalendarIcon className="h-4 w-4 mr-2" />
             Calendar
@@ -67,6 +78,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
             variant={viewMode === 'list' ? 'secondary' : 'ghost'} 
             size="sm"
             onClick={() => setViewMode('list')}
+            data-testid="button-view-list"
           >
             <List className="h-4 w-4 mr-2" />
             List
@@ -94,6 +106,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
                 key={day.toISOString()} 
                 className={`bg-background min-h-32 p-2 hover:bg-muted/50 cursor-pointer transition-colors border-t group relative ${isSameDay(day, new Date()) ? 'bg-blue-50/50' : ''}`}
                 onClick={() => handleDayClick(day)}
+                data-testid={`calendar-day-${format(day, 'yyyy-MM-dd')}`}
               >
                 <div className="flex justify-between items-start">
                   <span className={`text-sm font-medium h-7 w-7 flex items-center justify-center rounded-full ${isSameDay(day, new Date()) ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
@@ -107,7 +120,12 @@ export function TimesheetView({ company }: TimesheetViewProps) {
                 </div>
                 <div className="mt-2 space-y-1">
                   {dayEntries.map(entry => (
-                    <div key={entry.id} className="text-xs truncate px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/50">
+                    <div 
+                      key={entry.id} 
+                      className="text-xs truncate px-1.5 py-1 rounded bg-muted text-foreground border border-border/50 hover:bg-primary/10 hover:border-primary/30 cursor-pointer transition-colors"
+                      onClick={(e) => handleEntryClick(entry, e)}
+                      data-testid={`entry-${entry.id}`}
+                    >
                        {entry.type === 'regular' ? '' : <span className="text-[10px] font-bold text-amber-600 mr-1 uppercase">{entry.type.charAt(0)}</span>}
                        {entry.notes || 'Worked'}
                     </div>
@@ -139,16 +157,36 @@ export function TimesheetView({ company }: TimesheetViewProps) {
                     .filter(e => isSameMonth(new Date(e.date), currentMonth))
                     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
                     .map(entry => (
-                    <tr key={entry.id} className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                    <tr 
+                      key={entry.id} 
+                      className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
+                      onClick={(e) => handleEntryClick(entry, e)}
+                      data-testid={`row-entry-${entry.id}`}
+                    >
                       <td className="p-4 align-middle">{format(new Date(entry.date), 'MMM d, yyyy')}</td>
                       <td className="p-4 align-middle capitalize">{entry.type.replace(/-/g, ' ')}</td>
                       <td className="p-4 align-middle">{entry.hours}h</td>
                       <td className="p-4 align-middle text-muted-foreground">{entry.notes || '-'}</td>
                       <td className="p-4 align-middle text-right">
-                         <Button variant="ghost" size="sm" onClick={() => deleteEntryMutation.mutate(entry.id)}>Delete</Button>
+                         <Button 
+                           variant="ghost" 
+                           size="sm" 
+                           onClick={(e) => handleEntryClick(entry, e)}
+                           data-testid={`button-edit-${entry.id}`}
+                         >
+                           <Pencil className="h-4 w-4 mr-1" />
+                           Edit
+                         </Button>
                       </td>
                     </tr>
                   ))}
+                  {companyEntries.filter(e => isSameMonth(new Date(e.date), currentMonth)).length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                        No time entries for this month. Click a day in the calendar view to add one.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
              </div>
@@ -158,9 +196,10 @@ export function TimesheetView({ company }: TimesheetViewProps) {
 
       <QuickAddEntryDialog 
         open={isDialogOpen} 
-        onOpenChange={setIsDialogOpen} 
+        onOpenChange={handleDialogClose} 
         initialDate={selectedDate || new Date()} 
         initialCompanyId={company.id}
+        editEntry={editingEntry}
       />
     </div>
   );

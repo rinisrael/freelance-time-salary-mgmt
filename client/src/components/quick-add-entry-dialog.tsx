@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useCompanies } from "@/hooks/use-companies";
-import { useTimeEntries, useCreateTimeEntry } from "@/hooks/use-time-entries";
+import { useTimeEntries, useCreateTimeEntry, useUpdateTimeEntry, useDeleteTimeEntry } from "@/hooks/use-time-entries";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -10,38 +10,56 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarIcon } from "lucide-react";
+import { Calendar as CalendarIcon, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { TimeEntry } from "@shared/schema";
 
 interface QuickAddEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialDate?: Date;
   initialCompanyId?: string;
+  editEntry?: TimeEntry;
 }
 
-export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCompanyId }: QuickAddEntryDialogProps) {
+export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCompanyId, editEntry }: QuickAddEntryDialogProps) {
   const { data: companies = [] } = useCompanies();
   const { data: entries = [] } = useTimeEntries();
   const createEntry = useCreateTimeEntry();
+  const updateEntry = useUpdateTimeEntry();
+  const deleteEntry = useDeleteTimeEntry();
   const [companyId, setCompanyId] = useState<string>(initialCompanyId || "");
   const [date, setDate] = useState<Date | undefined>(initialDate || new Date());
   const [hours, setHours] = useState('8');
   const [type, setType] = useState('regular');
   const [notes, setNotes] = useState('');
 
-  // Set default company when dialog opens or companies change
+  const isEditing = !!editEntry;
+
+  // Set form values when dialog opens
   useEffect(() => {
     if (open) {
-      if (initialDate) setDate(initialDate);
-      if (initialCompanyId) setCompanyId(initialCompanyId);
-      else if (companies.length > 0 && !companyId) {
-         // Filter out archived if selecting default
-         const active = companies.find(c => !c.archived);
-         if (active) setCompanyId(active.id);
+      if (editEntry) {
+        // Editing existing entry
+        setCompanyId(editEntry.companyId);
+        setDate(new Date(editEntry.date));
+        setHours(editEntry.hours.toString());
+        setType(editEntry.type);
+        setNotes(editEntry.notes || '');
+      } else {
+        // Adding new entry
+        if (initialDate) setDate(initialDate);
+        if (initialCompanyId) setCompanyId(initialCompanyId);
+        else if (companies.length > 0 && !companyId) {
+          const active = companies.find(c => !c.archived);
+          if (active) setCompanyId(active.id);
+        }
+        setHours('8');
+        setType('regular');
+        setNotes('');
       }
     }
-  }, [open, companies, companyId, initialDate, initialCompanyId]);
+  }, [open, companies, editEntry, initialDate, initialCompanyId]);
 
   const selectedCompany = companies.find(c => c.id === companyId);
   
@@ -49,7 +67,7 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
   const getRemainingLeaves = (leaveType: 'vacation' | 'sick') => {
     if (!selectedCompany) return 0;
     const used = entries
-      .filter(e => e.companyId === companyId && e.type === `${leaveType}-leave`)
+      .filter(e => e.companyId === companyId && e.type === `${leaveType}-leave` && (!editEntry || e.id !== editEntry.id))
       .reduce((acc, e) => acc + Number(e.hours), 0);
     
     const daysUsed = used / Number(selectedCompany.regularHours || 8);
@@ -83,78 +101,106 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
     }
   };
 
+  const resetForm = () => {
+    onOpenChange(false);
+    setHours('8');
+    setNotes('');
+    setType('regular');
+    setDate(new Date());
+  };
+
   const handleSave = () => {
     if (date && companyId && selectedCompany) {
       const numHours = Number(hours);
       const regHours = Number(selectedCompany.regularHours || 8);
       const dateStr = format(date, 'yyyy-MM-dd');
 
-      const resetForm = () => {
-        onOpenChange(false);
-        setHours('8');
-        setNotes('');
-        setDate(new Date());
-      };
-
-      if (type.includes('leave')) {
+      if (isEditing && editEntry) {
+        // Update existing entry
         const rate = calculateRate(type);
-        createEntry.mutate({
-          companyId,
-          date: dateStr,
-          hours: numHours.toString(),
-          rate: rate.toString(),
-          type: type,
-          notes
+        updateEntry.mutate({
+          id: editEntry.id,
+          entry: {
+            companyId,
+            date: dateStr,
+            hours: numHours.toString(),
+            rate: rate.toString(),
+            type: type,
+            notes
+          }
         }, {
           onSuccess: resetForm
         });
-      } else if (numHours > regHours && (type === 'regular' || type === 'holiday-regular' || type === 'holiday-special')) {
-         // Auto-split Overtime
-         const regularPart = regHours;
-         const overtimePart = numHours - regHours;
-         
-         let otType = 'overtime';
-         if (type === 'holiday-regular') otType = 'holiday-regular-overtime';
-         if (type === 'holiday-special') otType = 'holiday-special-overtime';
-
-         const regularRate = calculateRate(type);
-         const overtimeRate = calculateRate(otType);
-
-         // Add Regular Part
-         createEntry.mutate({
-           companyId,
-           date: dateStr,
-           hours: regularPart.toString(),
-           rate: regularRate.toString(),
-           type: type,
-           notes
-         });
-         
-         // Add OT Part
-         createEntry.mutate({
-           companyId,
-           date: dateStr,
-           hours: overtimePart.toFixed(2),
-           rate: overtimeRate.toString(),
-           type: otType,
-           notes: `${notes} (Auto OT)`
-         }, {
-           onSuccess: resetForm
-         });
       } else {
-         // Regular entry
-         const rate = calculateRate(type);
-         createEntry.mutate({
-          companyId,
-          date: dateStr,
-          hours: numHours.toString(),
-          rate: rate.toString(),
-          type: type,
-          notes
-        }, {
-          onSuccess: resetForm
-        });
+        // Create new entry
+        if (type.includes('leave')) {
+          const rate = calculateRate(type);
+          createEntry.mutate({
+            companyId,
+            date: dateStr,
+            hours: numHours.toString(),
+            rate: rate.toString(),
+            type: type,
+            notes
+          }, {
+            onSuccess: resetForm
+          });
+        } else if (numHours > regHours && (type === 'regular' || type === 'holiday-regular' || type === 'holiday-special')) {
+          // Auto-split Overtime
+          const regularPart = regHours;
+          const overtimePart = numHours - regHours;
+          
+          let otType = 'overtime';
+          if (type === 'holiday-regular') otType = 'holiday-regular-overtime';
+          if (type === 'holiday-special') otType = 'holiday-special-overtime';
+
+          const regularRate = calculateRate(type);
+          const overtimeRate = calculateRate(otType);
+
+          // Add Regular Part
+          createEntry.mutate({
+            companyId,
+            date: dateStr,
+            hours: regularPart.toString(),
+            rate: regularRate.toString(),
+            type: type,
+            notes
+          });
+          
+          // Add OT Part
+          createEntry.mutate({
+            companyId,
+            date: dateStr,
+            hours: overtimePart.toFixed(2),
+            rate: overtimeRate.toString(),
+            type: otType,
+            notes: `${notes} (Auto OT)`
+          }, {
+            onSuccess: resetForm
+          });
+        } else {
+          // Regular entry
+          const rate = calculateRate(type);
+          createEntry.mutate({
+            companyId,
+            date: dateStr,
+            hours: numHours.toString(),
+            rate: rate.toString(),
+            type: type,
+            notes
+          }, {
+            onSuccess: resetForm
+          });
+        }
       }
+    }
+  };
+
+  const handleDelete = () => {
+    if (editEntry) {
+      deleteEntry.mutate(editEntry.id, {
+        onSuccess: resetForm
+      });
     }
   };
 
@@ -162,12 +208,12 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Quick Add Time</DialogTitle>
+          <DialogTitle>{isEditing ? 'Edit Time Entry' : 'Quick Add Time'}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid gap-2">
             <Label>Company</Label>
-            <Select value={companyId} onValueChange={setCompanyId}>
+            <Select value={companyId} onValueChange={setCompanyId} disabled={isEditing}>
               <SelectTrigger>
                 <SelectValue placeholder="Select company" />
               </SelectTrigger>
@@ -211,12 +257,17 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
               <Label>Hours</Label>
-              <Input type="number" value={hours} onChange={e => setHours(e.target.value)} />
+              <Input 
+                type="number" 
+                value={hours} 
+                onChange={e => setHours(e.target.value)}
+                data-testid="input-hours"
+              />
             </div>
             <div className="grid gap-2">
               <Label>Type</Label>
               <Select value={type} onValueChange={setType}>
-                <SelectTrigger>
+                <SelectTrigger data-testid="select-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -247,12 +298,26 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
             <Textarea 
               value={notes} 
               onChange={e => setNotes(e.target.value)} 
-              placeholder="What did you work on?" 
+              placeholder="What did you work on?"
+              data-testid="input-notes"
             />
           </div>
         </div>
-        <DialogFooter>
-          <Button onClick={handleSave}>Save Entry</Button>
+        <DialogFooter className="flex-col sm:flex-row gap-2">
+          {isEditing && (
+            <Button 
+              variant="destructive" 
+              onClick={handleDelete}
+              className="w-full sm:w-auto sm:mr-auto"
+              data-testid="button-delete-entry"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </Button>
+          )}
+          <Button onClick={handleSave} data-testid="button-save-entry">
+            {isEditing ? 'Update Entry' : 'Save Entry'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
