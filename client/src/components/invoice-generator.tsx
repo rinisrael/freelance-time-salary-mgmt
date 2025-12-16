@@ -19,6 +19,30 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
     to: endOfMonth(new Date()),
   });
 
+  const calculateDeductions = () => {
+    const deductions: { name: string; amount: number }[] = [];
+    
+    if (company.deductionsEnabled) {
+      if (company.hdmfEnabled) {
+        deductions.push({ name: "HDMF (Pag-IBIG)", amount: parseFloat(company.hdmfAmount?.toString() || "0") });
+      }
+      if (company.sssEnabled) {
+        deductions.push({ name: "SSS", amount: parseFloat(company.sssAmount?.toString() || "0") });
+      }
+      if (company.sssWispEnabled) {
+        deductions.push({ name: "SSS WISP", amount: parseFloat(company.sssWispAmount?.toString() || "0") });
+      }
+      if (company.philhealthEnabled) {
+        deductions.push({ name: "PhilHealth", amount: parseFloat(company.philhealthAmount?.toString() || "0") });
+      }
+      if (company.retirementEnabled) {
+        deductions.push({ name: "Retirement", amount: parseFloat(company.retirementAmount?.toString() || "0") });
+      }
+    }
+    
+    return deductions;
+  };
+
   const generateInvoice = () => {
     if (!dateRange?.from || !dateRange?.to) return null;
 
@@ -33,7 +57,11 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
       return acc + (parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()));
     }, 0);
 
-    return { totalHours, totalAmount, invoiceEntries };
+    const deductions = calculateDeductions();
+    const totalDeductions = deductions.reduce((acc, d) => acc + d.amount, 0);
+    const netAmount = totalAmount - totalDeductions;
+
+    return { totalHours, totalAmount, invoiceEntries, deductions, totalDeductions, netAmount };
   };
 
   const data = generateInvoice();
@@ -96,10 +124,34 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                 <span className="text-muted-foreground">Total Hours</span>
                 <span className="font-bold">{data.totalHours.toFixed(2)}h</span>
               </div>
-               <div className="flex justify-between">
-                <span className="text-muted-foreground">Total Amount</span>
-                <span className="font-bold text-primary">{company.currency} {data.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Gross Amount</span>
+                <span className="font-bold">{company.currency} {data.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
+              
+              {data.deductions.length > 0 && (
+                <>
+                  <div className="border-t pt-2 mt-2">
+                    <span className="text-sm font-medium text-muted-foreground">Deductions:</span>
+                  </div>
+                  {data.deductions.map((d, i) => (
+                    <div key={i} className="flex justify-between text-sm">
+                      <span className="text-muted-foreground pl-2">- {d.name}</span>
+                      <span className="text-red-600">-{company.currency} {d.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between text-sm border-t pt-2">
+                    <span className="text-muted-foreground font-medium">Total Deductions</span>
+                    <span className="text-red-600 font-medium">-{company.currency} {data.totalDeductions.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                </>
+              )}
+              
+              <div className="flex justify-between border-t pt-2 mt-2">
+                <span className="text-muted-foreground font-semibold">Net Amount</span>
+                <span className="font-bold text-primary text-lg">{company.currency} {data.netAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+              
               <div className="pt-4">
                  <Button className="w-full" onClick={() => alert("Downloading PDF (Mock)...")}>
                     <Download className="mr-2 h-4 w-4" /> Download PDF
@@ -165,9 +217,27 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
             </tbody>
          </table>
 
-         <div className="flex justify-end border-t border-gray-200 pt-4">
-            <div className="text-right">
-               <p className="text-lg font-bold">Total: {company.currency} {data?.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+         <div className="border-t border-gray-200 pt-4 space-y-2">
+            <div className="flex justify-between">
+               <span className="text-gray-600">Subtotal:</span>
+               <span>{company.currency} {data?.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+            </div>
+            
+            {data && data.deductions.length > 0 && (
+              <>
+                <div className="text-sm text-gray-500 pt-2">Deductions:</div>
+                {data.deductions.map((d, i) => (
+                  <div key={i} className="flex justify-between text-sm">
+                    <span className="text-gray-500 pl-2">- {d.name}</span>
+                    <span className="text-red-600">-{company.currency} {d.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  </div>
+                ))}
+              </>
+            )}
+            
+            <div className="flex justify-between border-t border-gray-300 pt-2 mt-2">
+               <span className="text-lg font-bold">Net Total:</span>
+               <span className="text-lg font-bold text-primary">{company.currency} {data?.netAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
             </div>
          </div>
       </div>
