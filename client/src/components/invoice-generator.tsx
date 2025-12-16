@@ -50,9 +50,12 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
   const calculateBonus = () => {
     const bonuses: { name: string; amount: number }[] = [];
     
-    // Get all regular entries for the current year (basic salary only, no overtime)
-    const yearStart = startOfYear(new Date());
-    const yearEnd = endOfYear(new Date());
+    if (!dateRange?.to) return bonuses;
+    
+    // Get all regular entries for the year of the invoice period (basic salary only, no overtime)
+    const invoiceYear = dateRange.to;
+    const yearStart = startOfYear(invoiceYear);
+    const yearEnd = endOfYear(invoiceYear);
     
     const yearlyRegularEntries = allEntries.filter(e => 
       e.companyId === company.id && 
