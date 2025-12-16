@@ -70,14 +70,15 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                       )}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent className="w-auto min-w-[320px] p-0" align="center" sideOffset={4}>
                     <Calendar
                       initialFocus
                       mode="range"
                       defaultMonth={dateRange?.from}
                       selected={dateRange}
                       onSelect={(range: any) => setDateRange(range)}
-                      numberOfMonths={2}
+                      numberOfMonths={1}
+                      className="[--cell-size:2.75rem] sm:[--cell-size:3rem] p-4"
                     />
                   </PopoverContent>
                 </Popover>
@@ -93,11 +94,11 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
             <CardContent className="space-y-2">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Hours</span>
-                <span className="font-bold">{data.totalHours}h</span>
+                <span className="font-bold">{data.totalHours.toFixed(2)}h</span>
               </div>
                <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Amount</span>
-                <span className="font-bold text-primary">PHP {data.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="font-bold text-primary">{company.currency} {data.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <div className="pt-4">
                  <Button className="w-full" onClick={() => alert("Downloading PDF (Mock)...")}>
@@ -166,7 +167,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
 
          <div className="flex justify-end border-t border-gray-200 pt-4">
             <div className="text-right">
-               <p className="text-lg font-bold">Total: PHP {data?.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+               <p className="text-lg font-bold">Total: {company.currency} {data?.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
             </div>
          </div>
       </div>

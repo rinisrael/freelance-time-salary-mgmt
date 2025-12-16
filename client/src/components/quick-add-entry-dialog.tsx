@@ -145,8 +145,8 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
           }, {
             onSuccess: resetForm
           });
-        } else if (numHours > regHours && (type === 'regular' || type === 'holiday-regular' || type === 'holiday-special')) {
-          // Auto-split Overtime
+        } else if (selectedCompany.overtimeEnabled && numHours > regHours && (type === 'regular' || type === 'holiday-regular' || type === 'holiday-special')) {
+          // Auto-split Overtime (only if overtime is enabled)
           const regularPart = regHours;
           const overtimePart = numHours - regHours;
           
