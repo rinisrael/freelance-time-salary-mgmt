@@ -82,3 +82,21 @@ export async function deleteTimeEntry(id: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+export async function recalculateRates(
+  companyId: string, 
+  fromDate: string, 
+  rates: { 
+    baseRate: number; 
+    overtimeRate: number; 
+    holidayRegularRate: number; 
+    holidaySpecialRate: number; 
+    holidayRegularOvertimeRate: number; 
+    holidaySpecialOvertimeRate: number 
+  }
+): Promise<{ updatedCount: number }> {
+  return fetchJSON(`${API_BASE}/companies/${companyId}/recalculate-rates`, {
+    method: "POST",
+    body: JSON.stringify({ fromDate, ...rates }),
+  });
+}

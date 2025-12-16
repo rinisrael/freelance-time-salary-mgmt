@@ -12,6 +12,7 @@ export const companies = pgTable("companies", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   hourlyRate: decimal("hourly_rate", { precision: 10, scale: 2 }).notNull().default("20.00"),
+  rateEffectiveDate: text("rate_effective_date"),
   currency: text("currency").notNull().default("PHP"),
   paymentFrequency: text("payment_frequency").notNull().default("hourly"),
   regularHours: decimal("regular_hours", { precision: 5, scale: 2 }).notNull().default("8.00"),
@@ -33,6 +34,7 @@ export const timeEntries = pgTable("time_entries", {
   date: text("date").notNull(),
   hours: decimal("hours", { precision: 5, scale: 2 }).notNull(),
   rate: decimal("rate", { precision: 10, scale: 2 }).notNull(),
+  baseHourlyRate: decimal("base_hourly_rate", { precision: 10, scale: 2 }),
   type: text("type").notNull(),
   notes: text("notes"),
 });

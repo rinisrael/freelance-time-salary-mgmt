@@ -46,8 +46,15 @@ The server structure includes:
 Key tables:
 - `users` - User accounts (managed by Replit Auth)
 - `sessions` - Authentication sessions
-- `companies` - Client companies with pay rate configurations
+- `companies` - Client companies with pay rate configurations (includes rateEffectiveDate for tracking rate change dates)
 - `time_entries` - Individual time tracking records
+
+### Rate Effective Date Feature
+When editing a company, users can set a Rate Effective Date and click "Recalculate Rates" to update all time entries from that date forward with the current rate settings. This is useful when:
+- A freelancer gets a raise and needs to update historical entries
+- Payment frequency changes and entries need recalculation
+
+The recalculation converts the entered rate to hourly (based on payment frequency) and applies the appropriate multipliers for each entry type (regular, overtime, holiday, etc.).
 
 ### Authentication
 - **Provider**: Replit Auth (OpenID Connect)

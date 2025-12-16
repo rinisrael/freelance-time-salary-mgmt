@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getCompanies, createCompany, updateCompany, deleteCompany } from "@/lib/api";
+import { getCompanies, createCompany, updateCompany, deleteCompany, recalculateRates } from "@/lib/api";
 import type { Company, InsertCompany } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/auth-utils";
@@ -89,6 +89,49 @@ export function useDeleteCompany() {
       toast({
         title: "Success",
         description: "Company archived successfully",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => { window.location.href = "/api/login"; }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+}
+
+export function useRecalculateRates() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: ({ companyId, fromDate, rates }: { 
+      companyId: string; 
+      fromDate: string; 
+      rates: { 
+        baseRate: number; 
+        overtimeRate: number; 
+        holidayRegularRate: number; 
+        holidaySpecialRate: number; 
+        holidayRegularOvertimeRate: number; 
+        holidaySpecialOvertimeRate: number 
+      } 
+    }) => recalculateRates(companyId, fromDate, rates),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-entries"] });
+      toast({
+        title: "Rates Updated",
+        description: `Updated ${data.updatedCount} time entries with new rates`,
       });
     },
     onError: (error: Error) => {

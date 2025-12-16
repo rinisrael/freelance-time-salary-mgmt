@@ -163,5 +163,28 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/companies/:id/recalculate-rates", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = getUserId(req);
+      const { fromDate, baseRate, overtimeRate, holidayRegularRate, holidaySpecialRate, holidayRegularOvertimeRate, holidaySpecialOvertimeRate } = req.body;
+      
+      if (!fromDate) {
+        return res.status(400).json({ message: "fromDate is required" });
+      }
+
+      const updatedCount = await storage.recalculateRatesFromDate(
+        req.params.id,
+        userId,
+        fromDate,
+        { baseRate, overtimeRate, holidayRegularRate, holidaySpecialRate, holidayRegularOvertimeRate, holidaySpecialOvertimeRate }
+      );
+
+      res.json({ message: `Updated ${updatedCount} entries`, updatedCount });
+    } catch (error) {
+      console.error("Error recalculating rates:", error);
+      res.status(500).json({ message: "Failed to recalculate rates" });
+    }
+  });
+
   return httpServer;
 }

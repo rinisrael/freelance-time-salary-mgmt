@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { format } from "date-fns";
 import { insertCompanySchema, type Company, type InsertCompany } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +16,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarIcon, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useRecalculateRates } from "@/hooks/use-companies";
 
 interface CompanyFormProps {
   initialData?: Company;
@@ -22,11 +29,17 @@ interface CompanyFormProps {
 }
 
 export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
+  const [effectiveDate, setEffectiveDate] = useState<Date | undefined>(
+    initialData?.rateEffectiveDate ? new Date(initialData.rateEffectiveDate) : undefined
+  );
+  const recalculateRates = useRecalculateRates();
+
   const form = useForm<InsertCompany>({
     resolver: zodResolver(insertCompanySchema),
     defaultValues: {
       name: initialData?.name || "",
       hourlyRate: initialData?.hourlyRate || "20.00",
+      rateEffectiveDate: initialData?.rateEffectiveDate || null,
       currency: initialData?.currency || "PHP",
       paymentFrequency: initialData?.paymentFrequency || "hourly",
       regularHours: initialData?.regularHours || "8.00",
@@ -43,6 +56,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
 
   const overtimeEnabled = form.watch("overtimeEnabled");
   const paymentFrequency = form.watch("paymentFrequency");
+  const hourlyRate = form.watch("hourlyRate");
 
   const getRateLabel = () => {
     switch (paymentFrequency) {
@@ -56,7 +70,51 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
     }
   };
 
+  const getHourlyRate = () => {
+    const inputRate = Number(hourlyRate) || 0;
+    const regHours = Number(form.getValues("regularHours")) || 8;
+    const frequency = paymentFrequency || 'hourly';
+    
+    switch (frequency) {
+      case 'hourly':
+        return inputRate;
+      case 'daily':
+        return inputRate / regHours;
+      case 'weekly':
+        return inputRate / (regHours * 5);
+      case 'bi-weekly':
+        return inputRate / (regHours * 10);
+      case 'semi-monthly':
+        return inputRate / (regHours * 10.83);
+      case 'monthly':
+        return inputRate / (regHours * 21.67);
+      default:
+        return inputRate;
+    }
+  };
+
+  const handleRecalculateRates = () => {
+    if (!initialData || !effectiveDate) return;
+    
+    const baseRate = getHourlyRate();
+    recalculateRates.mutate({
+      companyId: initialData.id,
+      fromDate: format(effectiveDate, 'yyyy-MM-dd'),
+      rates: {
+        baseRate,
+        overtimeRate: Number(form.getValues("overtimeRate")) || 1.25,
+        holidayRegularRate: Number(form.getValues("holidayRegularRate")) || 2.00,
+        holidaySpecialRate: Number(form.getValues("holidaySpecialRate")) || 2.60,
+        holidayRegularOvertimeRate: Number(form.getValues("holidayRegularOvertimeRate")) || 2.60,
+        holidaySpecialOvertimeRate: Number(form.getValues("holidaySpecialOvertimeRate")) || 3.38,
+      }
+    });
+  };
+
   const handleSubmit = (values: InsertCompany) => {
+    if (effectiveDate) {
+      values.rateEffectiveDate = format(effectiveDate, 'yyyy-MM-dd');
+    }
     onSubmit(values);
   };
 
@@ -293,6 +351,60 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                 )}
               />
             </div>
+
+            {initialData && (
+              <Card className="border-orange-200 bg-orange-50">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">Rate Effective Date</CardTitle>
+                  <CardDescription>
+                    Set an effective date to automatically recalculate rates for all existing entries from that date forward
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full sm:w-[240px] justify-start text-left font-normal",
+                            !effectiveDate && "text-muted-foreground"
+                          )}
+                          data-testid="button-effective-date"
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {effectiveDate ? format(effectiveDate, "PPP") : "Pick an effective date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={effectiveDate}
+                          onSelect={setEffectiveDate}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handleRecalculateRates}
+                      disabled={!effectiveDate || recalculateRates.isPending}
+                      data-testid="button-recalculate-rates"
+                      className="w-full sm:w-auto"
+                    >
+                      <RefreshCw className={cn("mr-2 h-4 w-4", recalculateRates.isPending && "animate-spin")} />
+                      {recalculateRates.isPending ? "Recalculating..." : "Recalculate Rates"}
+                    </Button>
+                  </div>
+                  {paymentFrequency !== 'hourly' && (
+                    <p className="text-sm text-muted-foreground">
+                      Calculated hourly rate: {initialData.currency === 'PHP' ? '₱' : initialData.currency === 'USD' ? '$' : initialData.currency}{getHourlyRate().toFixed(2)}/hr
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             <Button type="submit" data-testid="button-save-company">Save Changes</Button>
           </form>

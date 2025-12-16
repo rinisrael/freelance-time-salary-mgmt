@@ -1,6 +1,6 @@
 import { companies, timeEntries, type Company, type InsertCompany, type TimeEntry, type InsertTimeEntry } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, gte } from "drizzle-orm";
 
 export interface IStorage {
   // Companies
@@ -16,6 +16,7 @@ export interface IStorage {
   createTimeEntry(userId: string, entry: InsertTimeEntry): Promise<TimeEntry>;
   updateTimeEntry(id: string, userId: string, entry: Partial<InsertTimeEntry>): Promise<TimeEntry | undefined>;
   deleteTimeEntry(id: string, userId: string): Promise<boolean>;
+  recalculateRatesFromDate(companyId: string, userId: string, fromDate: string, newRates: { baseRate: number; overtimeRate: number; holidayRegularRate: number; holidaySpecialRate: number; holidayRegularOvertimeRate: number; holidaySpecialOvertimeRate: number }): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -95,6 +96,68 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(timeEntries.id, id), eq(timeEntries.userId, userId)))
       .returning();
     return result.length > 0;
+  }
+
+  async recalculateRatesFromDate(
+    companyId: string, 
+    userId: string, 
+    fromDate: string, 
+    newRates: { 
+      baseRate: number; 
+      overtimeRate: number; 
+      holidayRegularRate: number; 
+      holidaySpecialRate: number; 
+      holidayRegularOvertimeRate: number; 
+      holidaySpecialOvertimeRate: number 
+    }
+  ): Promise<number> {
+    const entries = await db.select().from(timeEntries)
+      .where(and(
+        eq(timeEntries.userId, userId),
+        eq(timeEntries.companyId, companyId),
+        gte(timeEntries.date, fromDate)
+      ));
+
+    let updated = 0;
+    for (const entry of entries) {
+      let newRate: number;
+      switch (entry.type) {
+        case 'regular':
+          newRate = newRates.baseRate;
+          break;
+        case 'overtime':
+          newRate = newRates.baseRate * newRates.overtimeRate;
+          break;
+        case 'holiday-regular':
+          newRate = newRates.baseRate * newRates.holidayRegularRate;
+          break;
+        case 'holiday-special':
+          newRate = newRates.baseRate * newRates.holidaySpecialRate;
+          break;
+        case 'holiday-regular-overtime':
+          newRate = newRates.baseRate * newRates.holidayRegularOvertimeRate;
+          break;
+        case 'holiday-special-overtime':
+          newRate = newRates.baseRate * newRates.holidaySpecialOvertimeRate;
+          break;
+        case 'vacation-leave':
+        case 'sick-leave':
+          newRate = newRates.baseRate;
+          break;
+        default:
+          newRate = newRates.baseRate;
+      }
+
+      await db.update(timeEntries)
+        .set({ 
+          rate: newRate.toFixed(2),
+          baseHourlyRate: newRates.baseRate.toFixed(2)
+        })
+        .where(eq(timeEntries.id, entry.id));
+      updated++;
+    }
+
+    return updated;
   }
 }
 
