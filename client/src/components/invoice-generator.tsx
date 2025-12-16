@@ -1,18 +1,19 @@
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
-import { Company, useApp } from "@/lib/store";
+import type { Company, TimeEntry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarIcon, Download, FileText } from "lucide-react";
+import { useTimeEntries } from "@/hooks/use-time-entries";
 
 interface InvoiceGeneratorProps {
   company: Company;
 }
 
 export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
-  const { entries } = useApp();
+  const { data: allEntries = [] } = useTimeEntries();
   const [dateRange, setDateRange] = useState<{ from: Date; to: Date } | undefined>({
     from: startOfMonth(new Date()),
     to: endOfMonth(new Date()),
@@ -21,29 +22,15 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
   const generateInvoice = () => {
     if (!dateRange?.from || !dateRange?.to) return null;
 
-    const invoiceEntries = entries.filter(e => 
+    const invoiceEntries = allEntries.filter(e => 
       e.companyId === company.id && 
       isWithinInterval(new Date(e.date), { start: dateRange.from!, end: dateRange.to! })
     );
 
-    const totalHours = invoiceEntries.reduce((acc, e) => acc + e.hours, 0);
+    const totalHours = invoiceEntries.reduce((acc, e) => acc + parseFloat(e.hours.toString()), 0);
     
-    // Rough calculation logic (same as Dashboard)
     const totalAmount = invoiceEntries.reduce((acc, entry) => {
-      let rate = company.salary; 
-      if (company.frequency !== 'weekly' && company.frequency !== 'bi-weekly') {
-         // Assuming monthly salary, convert to hourly roughly for this calc
-         // In a real app, this logic would be more complex based on "days worked" vs "monthly salary"
-         // For now, we treat salary as a "rate" basis
-         rate = company.salary / 160; 
-      }
-
-      let multiplier = 1;
-      if (entry.type === 'overtime') multiplier = company.overtimeRate;
-      if (entry.type === 'holiday-regular') multiplier = company.holidayRates.regular;
-      if (entry.type === 'holiday-special') multiplier = company.holidayRates.special;
-
-      return acc + (entry.hours * rate * multiplier);
+      return acc + (parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString()));
     }, 0);
 
     return { totalHours, totalAmount, invoiceEntries };
@@ -110,7 +97,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
               </div>
                <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Amount</span>
-                <span className="font-bold text-primary">{company.currency} {data.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="font-bold text-primary">PHP {data.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <div className="pt-4">
                  <Button className="w-full" onClick={() => alert("Downloading PDF (Mock)...")}>
@@ -165,9 +152,9 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
                            {format(new Date(entry.date), 'MMM d')} - {entry.type} {entry.notes ? `(${entry.notes})` : ''}
                         </td>
                         <td className="text-right py-2 text-gray-600">{entry.hours}</td>
-                        <td className="text-right py-2 text-gray-600">{company.salary}</td>
+                        <td className="text-right py-2 text-gray-600">{parseFloat(entry.rate.toString()).toLocaleString()}</td>
                         <td className="text-right py-2 text-gray-600">
-                           {(entry.hours * company.salary).toLocaleString()}
+                           {(parseFloat(entry.hours.toString()) * parseFloat(entry.rate.toString())).toLocaleString()}
                         </td>
                      </tr>
                   ))
@@ -179,7 +166,7 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
 
          <div className="flex justify-end border-t border-gray-200 pt-4">
             <div className="text-right">
-               <p className="text-lg font-bold">Total: {company.currency} {data?.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+               <p className="text-lg font-bold">Total: PHP {data?.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
             </div>
          </div>
       </div>

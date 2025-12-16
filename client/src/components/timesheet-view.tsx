@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, getDay } from "date-fns";
-import { Company, TimeEntry, useApp } from "@/lib/store";
+import type { Company, TimeEntry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar as CalendarIcon, List, Plus, ChevronLeft, ChevronRight } from "lucide-react";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useTimeEntries, useDeleteTimeEntry } from "@/hooks/use-time-entries";
 
 import { QuickAddEntryDialog } from "@/components/quick-add-entry-dialog";
 
@@ -17,13 +18,14 @@ interface TimesheetViewProps {
 }
 
 export function TimesheetView({ company }: TimesheetViewProps) {
-  const { entries, addEntry, updateEntry, deleteEntry } = useApp();
+  const { data: allEntries = [] } = useTimeEntries();
+  const deleteEntryMutation = useDeleteTimeEntry();
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const companyEntries = entries.filter(e => e.companyId === company.id);
+  const companyEntries = allEntries.filter(e => e.companyId === company.id);
 
   const days = eachDayOfInterval({
     start: startOfMonth(currentMonth),
@@ -85,7 +87,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
           ))}
           {days.map(day => {
             const dayEntries = companyEntries.filter(e => isSameDay(new Date(e.date), day));
-            const totalHours = dayEntries.reduce((acc, e) => acc + e.hours, 0);
+            const totalHours = dayEntries.reduce((acc, e) => acc + parseFloat(e.hours.toString()), 0);
             
             return (
               <div 
@@ -143,7 +145,7 @@ export function TimesheetView({ company }: TimesheetViewProps) {
                       <td className="p-4 align-middle">{entry.hours}h</td>
                       <td className="p-4 align-middle text-muted-foreground">{entry.notes || '-'}</td>
                       <td className="p-4 align-middle text-right">
-                         <Button variant="ghost" size="sm" onClick={() => deleteEntry(entry.id)}>Delete</Button>
+                         <Button variant="ghost" size="sm" onClick={() => deleteEntryMutation.mutate(entry.id)}>Delete</Button>
                       </td>
                     </tr>
                   ))}
