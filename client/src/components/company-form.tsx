@@ -242,6 +242,41 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
               )}
             />
 
+            {/* Holiday Rates - Always visible */}
+            <div className="space-y-3">
+              <div className="text-sm font-medium text-muted-foreground">Holiday Rate Multipliers</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="holidayRegularRate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Regular Holiday Multiplier</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" data-testid="input-holiday-regular-rate" {...field} />
+                      </FormControl>
+                      <FormDescription>e.g. 2.00 for 200%</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="holidaySpecialRate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Special Holiday Multiplier</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" data-testid="input-holiday-special-rate" {...field} />
+                      </FormControl>
+                      <FormDescription>e.g. 1.30 for 130%</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
             <FormField
               control={form.control}
               name="overtimeEnabled"
@@ -265,37 +300,22 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
             />
 
             {overtimeEnabled && (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="overtimeRate"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Reg. Overtime Multiplier</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="0.01" data-testid="input-overtime-rate" {...field} />
-                        </FormControl>
-                        <FormDescription>e.g. 1.25 for 125%</FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="holidayRegularRate"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Reg. Holiday Multiplier</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="0.01" data-testid="input-holiday-regular-rate" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
+              <div className="space-y-4 pl-4 border-l-2 border-primary/20">
+                <div className="text-sm font-medium text-muted-foreground">Overtime Rate Multipliers</div>
+                <FormField
+                  control={form.control}
+                  name="overtimeRate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Regular Overtime Multiplier</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" data-testid="input-overtime-rate" {...field} />
+                      </FormControl>
+                      <FormDescription>e.g. 1.25 for 125%</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -312,33 +332,19 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                   />
                   <FormField
                     control={form.control}
-                    name="holidaySpecialRate"
+                    name="holidaySpecialOvertimeRate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Spc. Holiday Multiplier</FormLabel>
+                        <FormLabel>Spc. Holiday OT Multiplier</FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.01" data-testid="input-holiday-special-rate" {...field} />
+                          <Input type="number" step="0.01" data-testid="input-holiday-special-overtime-rate" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                 </div>
-
-                <FormField
-                  control={form.control}
-                  name="holidaySpecialOvertimeRate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Spc. Holiday OT Multiplier</FormLabel>
-                      <FormControl>
-                        <Input type="number" step="0.01" data-testid="input-holiday-special-overtime-rate" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </>
+              </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
