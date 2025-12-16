@@ -120,16 +120,17 @@ export function InvoiceGenerator({ company }: InvoiceGeneratorProps) {
       }
     }
     
-    // Apply bonus percentage (100% or 50%)
-    const bonusPercentage = parseFloat(company.bonusPercentage?.toString() || "100") / 100;
-    const adjustedBonus = monthlyBonus * bonusPercentage;
-    const percentageLabel = bonusPercentage < 1 ? ` (${bonusPercentage * 100}%)` : "";
+    // Apply bonus based on payout frequency (yearly = 100%, semi-annual = 50%)
+    const isSemiAnnual = company.bonusPayoutFrequency === "semi-annual";
+    const bonusMultiplier = isSemiAnnual ? 0.5 : 1;
+    const adjustedBonus = monthlyBonus * bonusMultiplier;
+    const frequencyLabel = isSemiAnnual ? " (50% - Semi-Annual)" : "";
     
     if (include13thMonth && company.thirteenthMonthEnabled) {
-      bonuses.push({ name: `13th Month Pay${percentageLabel}`, amount: adjustedBonus });
+      bonuses.push({ name: `13th Month Pay${frequencyLabel}`, amount: adjustedBonus });
     }
     if (include14thMonth && company.fourteenthMonthEnabled) {
-      bonuses.push({ name: `14th Month Pay${percentageLabel}`, amount: adjustedBonus });
+      bonuses.push({ name: `14th Month Pay${frequencyLabel}`, amount: adjustedBonus });
     }
     
     return bonuses;

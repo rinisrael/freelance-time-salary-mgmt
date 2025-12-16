@@ -66,7 +66,7 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
       withholdingTaxEnabled: initialData?.withholdingTaxEnabled ?? false,
       thirteenthMonthEnabled: initialData?.thirteenthMonthEnabled ?? false,
       fourteenthMonthEnabled: initialData?.fourteenthMonthEnabled ?? false,
-      bonusPercentage: initialData?.bonusPercentage || "100.00",
+      bonusPayoutFrequency: initialData?.bonusPayoutFrequency || "yearly",
       bonusStartDate: initialData?.bonusStartDate || null,
       bonusMonthlyOverride: initialData?.bonusMonthlyOverride || null,
     },
@@ -646,23 +646,23 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                   
                   <FormField
                     control={form.control}
-                    name="bonusPercentage"
+                    name="bonusPayoutFrequency"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Bonus Percentage</FormLabel>
+                        <FormLabel>Bonus Payout Frequency</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value?.toString()}>
                           <FormControl>
-                            <SelectTrigger data-testid="select-bonus-percentage">
-                              <SelectValue placeholder="Select percentage" />
+                            <SelectTrigger data-testid="select-bonus-payout-frequency">
+                              <SelectValue placeholder="Select frequency" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="100.00">100% (Full Bonus)</SelectItem>
-                            <SelectItem value="50.00">50% (Half Bonus)</SelectItem>
+                            <SelectItem value="yearly">Once per year (100%)</SelectItem>
+                            <SelectItem value="semi-annual">Twice per year (50% each)</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormDescription className="text-xs">
-                          Choose if you receive full or half bonus pay
+                          Choose when to receive your bonus: once yearly at 100% or twice at 50% each
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
