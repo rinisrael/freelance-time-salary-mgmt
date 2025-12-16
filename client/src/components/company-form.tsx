@@ -676,6 +676,9 @@ export function CompanyForm({ initialData, onSubmit }: CompanyFormProps) {
                                 selected={field.value ? new Date(field.value) : undefined}
                                 onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : null)}
                                 initialFocus
+                                captionLayout="dropdown"
+                                fromYear={2000}
+                                toYear={new Date().getFullYear()}
                                 className="[--cell-size:2.75rem] sm:[--cell-size:3rem] p-4"
                               />
                             </PopoverContent>
