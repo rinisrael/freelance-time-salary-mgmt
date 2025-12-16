@@ -196,12 +196,21 @@ export function QuickAddEntryDialog({ open, onOpenChange, initialDate, initialCo
                   {date ? format(date, "PPP") : <span>Pick a date</span>}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
+              <PopoverContent className="w-full p-0" align="start" sideOffset={4}>
                 <Calendar
                   mode="single"
                   selected={date}
                   onSelect={setDate}
                   initialFocus
+                  className="w-full [--cell-size:3rem]"
+                  classNames={{
+                    root: "w-full",
+                    months: "w-full",
+                    month: "w-full",
+                    table: "w-full",
+                    week: "w-full justify-between",
+                    weekdays: "w-full justify-between",
+                  }}
                 />
               </PopoverContent>
             </Popover>
